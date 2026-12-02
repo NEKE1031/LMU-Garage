@@ -305,11 +305,16 @@ public partial class GarageOverlayWindow : Window
 
             if (!snap.IsConnected)
             {
+                if (_pollTimer.Interval.TotalMilliseconds < 1500)
+                    _pollTimer.Interval = TimeSpan.FromMilliseconds(2000);
                 LiveDot.Fill = new SolidColorBrush(Color.FromRgb(107, 114, 128));
                 LiveStatusText.Text = " · 等待游戏";
                 CurrentCarText.Text = "🏎️ 当前车型：未检测到运行中的 LMU（仍可手动点标签查说明）";
                 return;
             }
+
+            if (_pollTimer.Interval.TotalMilliseconds > 600)
+                _pollTimer.Interval = TimeSpan.FromMilliseconds(450);
 
             LiveDot.Fill = new SolidColorBrush(Color.FromRgb(16, 185, 129));
             LiveStatusText.Text = snap.IsDrivingOnTrack ? " · 赛道驾驶中" : " · 已连接 LMU 车库";

@@ -115,10 +115,9 @@ public sealed class LiveGarageMonitor
     public async Task<LiveGarageSnapshot> PollOnceAsync(CancellationToken ct = default)
     {
         string? navJson = await TryGetAsync($"{BaseUrl}/navigation/state", ct);
-        string? summaryJson = await TryGetAsync($"{BaseUrl}/rest/garage/summary", ct);
-
-        if (navJson == null && summaryJson == null)
+        if (navJson == null)
         {
+            // LMU is offline; skip the second REST request to save idle CPU/socket churn
             ResetBaseline();
             return new LiveGarageSnapshot(
                 false,
@@ -130,6 +129,8 @@ public sealed class LiveGarageMonitor
                 new Dictionary<string, LiveParamValue>(StringComparer.OrdinalIgnoreCase),
                 null);
         }
+
+        string? summaryJson = await TryGetAsync($"{BaseUrl}/rest/garage/summary", ct);
 
         string rawNavState = ExtractNavStateString(navJson);
         bool isDriving = IsOnTrackDrivingState(rawNavState);

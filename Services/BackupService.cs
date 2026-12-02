@@ -59,8 +59,15 @@ public static class BackupService
         Directory.CreateDirectory(backupsDir);
         var now = DateTime.Now;
         var safeNote = SanitizeFileName(string.IsNullOrWhiteSpace(note) ? "手动备份" : note.Trim());
-        var fileName = $"LMU_Backup_{now:yyyyMMdd_HHmmss}_{safeNote}.zip";
+        var baseName = $"LMU_Backup_{now:yyyyMMdd_HHmmss}_{safeNote}";
+        var fileName = $"{baseName}.zip";
         var zipPath = Path.Combine(backupsDir, fileName);
+        int suffix = 1;
+        while (File.Exists(zipPath))
+        {
+            fileName = $"{baseName}_{suffix++}.zip";
+            zipPath = Path.Combine(backupsDir, fileName);
+        }
 
         int count = 0;
         using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
@@ -168,7 +175,7 @@ public static class BackupService
         var safety = CreateBackup(lmuGamePath, backupsDir, "恢复前自动保护备份", snapshot.IncludesSetups);
 
         int restored = 0;
-        var normalizedRoot = Path.GetFullPath(lmuGamePath);
+        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(lmuGamePath)) + Path.DirectorySeparatorChar;
 
         using var archive = ZipFile.OpenRead(snapshot.FilePath);
         foreach (var entry in archive.Entries)
@@ -179,7 +186,7 @@ public static class BackupService
                 continue;
 
             var destPath = Path.GetFullPath(Path.Combine(normalizedRoot, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
-            // Zip-slip guard
+            // Strict Zip-slip guard (requires trailing directory separator on root)
             if (!destPath.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -192,6 +199,12 @@ public static class BackupService
         }
 
         return (restored, safety);
+    }
+
+    public static void DeleteBackup(BackupSnapshot snapshot)
+    {
+        if (File.Exists(snapshot.FilePath))
+            File.Delete(snapshot.FilePath);
     }
 
     private static string SanitizeFileName(string input)

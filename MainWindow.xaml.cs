@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private bool _suppressSetupSelectionChange = false;
     private bool _suppressProgressFilterChange = false;
     private bool _suppressFuelInputChange = false;
+    private bool _isRefreshing = false;
 
     public MainWindow()
     {
@@ -189,13 +190,43 @@ public partial class MainWindow : Window
         }
 
         _isInitializing = false;
-        RefreshAllData();
 
         var args = Environment.GetCommandLineArgs();
         int capIdx = Array.FindIndex(args, a => a.Equals("--capture-docs", StringComparison.OrdinalIgnoreCase));
         if (capIdx >= 0 && capIdx + 1 < args.Length)
         {
-            _ = CaptureDocScreenshotsAsync(args[capIdx + 1]);
+            _ = RunCaptureAfterLoadAsync(args[capIdx + 1]);
+        }
+        else
+        {
+            _ = RefreshAllDataAsync();
+        }
+    }
+
+    private async Task RunCaptureAfterLoadAsync(string outDir)
+    {
+        await RefreshAllDataAsync();
+        await CaptureDocScreenshotsAsync(outDir);
+    }
+
+    private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.F5)
+        {
+            RefreshAll_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == System.Windows.Input.Key.S
+            && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control
+            && NavSetup.IsChecked == true)
+        {
+            if (GetUnsavedEditCount() > 0 && _activeSetupA != null)
+            {
+                TrySaveCurrentSetupEdits(showSuccessDialog: true);
+                e.Handled = true;
+            }
         }
     }
 
@@ -303,6 +334,14 @@ public partial class MainWindow : Window
 
     private void RefreshAllData()
     {
+        _ = RefreshAllDataAsync();
+    }
+
+    private async Task RefreshAllDataAsync()
+    {
+        if (_isRefreshing)
+            return;
+
         TxtGamePath.Text = _config.LmuGamePath;
 
         if (!LmuPathDetector.IsValidLmuRoot(_config.LmuGamePath))
@@ -313,16 +352,42 @@ public partial class MainWindow : Window
             return;
         }
 
+        _isRefreshing = true;
+        BtnRefreshAll.IsEnabled = false;
+        BtnRefreshAll.Content = "⏳ 正在扫描数据...";
         StatusDot.Fill = (Brush)FindResource("AccentGreenBrush");
         StatusTitleText.Text = "已连接 LMU 目录";
         StatusSubText.Text = _config.LmuGamePath;
 
-        LoadResults();
-        LoadSetups();
-        LoadStrategyHubData();
-        LoadBackupsAndPlugins();
-        UpdateHomeOverview(activeGameCarName: null);
-        _ = AutoSelectActiveGameSetupAsync();
+        try
+        {
+            var gamePath = _config.LmuGamePath;
+            var backupsDir = _store.BackupsDirectory;
+            var configRef = _config;
+
+            // Offload heavy XML / SVM / ZIP disk I/O to background thread so UI never freezes
+            var (sessions, setups, backups, plugins) = await Task.Run(() =>
+            {
+                var loadedSessions = ResultsParser.LoadAllResults(gamePath);
+                var loadedSetups = SvmParser.ScanSetups(gamePath, configRef);
+                var loadedBackups = BackupService.ListBackups(backupsDir);
+                var loadedPlugins = BackupService.DetectInstalledPlugins(gamePath);
+                return (loadedSessions, loadedSetups, loadedBackups, loadedPlugins);
+            });
+
+            LoadResults(sessions);
+            LoadSetups(setups);
+            LoadStrategyHubData();
+            LoadBackupsAndPlugins(backups, plugins);
+            UpdateHomeOverview(activeGameCarName: null);
+            _ = AutoSelectActiveGameSetupAsync();
+        }
+        finally
+        {
+            _isRefreshing = false;
+            BtnRefreshAll.IsEnabled = true;
+            BtnRefreshAll.Content = "🔄 刷新全部数据 (F5)";
+        }
     }
 
     // ==================== NAVIGATION ====================
@@ -528,7 +593,7 @@ public partial class MainWindow : Window
 
     private const string AllCarsFilterOption = "全部车型";
 
-    private void LoadSetups()
+    private void LoadSetups(List<SetupFile>? preloadedSetups = null)
     {
         var prevA = (ComboSetupA.SelectedItem as SetupFile)?.FilePath;
         if (string.IsNullOrWhiteSpace(prevA)) prevA = _config.LastSetupAPath;
@@ -536,7 +601,7 @@ public partial class MainWindow : Window
         var prevB = (ComboSetupB.SelectedItem as SetupFile)?.FilePath;
         if (string.IsNullOrWhiteSpace(prevB)) prevB = _config.LastSetupBPath;
 
-        _allSetups = SvmParser.ScanSetups(_config.LmuGamePath, _config);
+        _allSetups = preloadedSetups ?? SvmParser.ScanSetups(_config.LmuGamePath, _config);
 
         // Build Car Filter options
         var cars = new List<string> { AllCarsFilterOption };
@@ -1263,9 +1328,9 @@ public partial class MainWindow : Window
 
     // ==================== PAGE 2: RESULTS ====================
 
-    private void LoadResults()
+    private void LoadResults(List<RaceSessionResult>? preloadedSessions = null)
     {
-        _allSessions = ResultsParser.LoadAllResults(_config.LmuGamePath);
+        _allSessions = preloadedSessions ?? ResultsParser.LoadAllResults(_config.LmuGamePath);
         _validSessions = _allSessions.Where(s => s.HasValidResult).ToList();
         _archivedSessions = _allSessions.Where(s => !s.HasValidResult).ToList();
         _allPbs = ResultsParser.BuildPersonalBests(_validSessions);
@@ -2280,10 +2345,39 @@ public partial class MainWindow : Window
 
     // ==================== PAGE 3: BACKUP VAULT ====================
 
-    private void LoadBackupsAndPlugins()
+    private void LoadBackupsAndPlugins(List<BackupSnapshot>? preloadedBackups = null, List<DetectedPluginInfo>? preloadedPlugins = null)
     {
-        GridBackups.ItemsSource = BackupService.ListBackups(_store.BackupsDirectory);
-        GridPlugins.ItemsSource = BackupService.DetectInstalledPlugins(_config.LmuGamePath);
+        GridBackups.ItemsSource = preloadedBackups ?? BackupService.ListBackups(_store.BackupsDirectory);
+        GridPlugins.ItemsSource = preloadedPlugins ?? BackupService.DetectInstalledPlugins(_config.LmuGamePath);
+    }
+
+    private void DeleteBackup_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridBackups.SelectedItem is not BackupSnapshot selected)
+        {
+            MessageBox.Show("请先在列表中选中一份要删除的历史备份。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var confirm = MessageBox.Show(
+            $"确定要永久删除这份备份快照吗？\n\n时间：{selected.CreatedAtText}\n备注：{selected.Note}\n大小：{selected.SizeText}",
+            "确认删除备份",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            BackupService.DeleteBackup(selected);
+            LoadBackupsAndPlugins();
+            UpdateHomeOverview(activeGameCarName: null);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"删除备份失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void CreateBackup_Click(object sender, RoutedEventArgs e)

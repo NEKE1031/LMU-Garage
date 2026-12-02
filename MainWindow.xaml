@@ -8,7 +8,8 @@
         FontFamily="Microsoft YaHei UI, Segoe UI"
         Height="840" Width="1480"
         MinHeight="680" MinWidth="1120"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown">
 
     <Grid Background="{StaticResource BgDeepBrush}">
         <Grid.ColumnDefinitions>
@@ -42,7 +43,8 @@
                             <TextBlock x:Name="StatusTitleText" Text="正在检测游戏..." FontSize="12.5" FontWeight="SemiBold" Foreground="White"/>
                         </StackPanel>
                         <TextBlock x:Name="StatusSubText" Text="" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="16" Margin="0,5,0,10"/>
-                        <Button Content="🔄 刷新全部数据" Style="{StaticResource SecondaryButtonStyle}" Click="RefreshAll_Click"/>
+                        <Button x:Name="BtnRefreshAll" Content="🔄 刷新全部数据 (F5)" Style="{StaticResource SecondaryButtonStyle}" Click="RefreshAll_Click"
+                                ToolTip="重新扫描本地调校、成绩与备份数据（快捷键 F5）"/>
                     </StackPanel>
                 </Border>
 
@@ -213,22 +215,20 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Header -->
-                <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <Button x:Name="BtnSaveSetup" Content="💾 保存调校 A" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" IsEnabled="False" Click="SaveSetupEdits_Click"/>
-                        <Button x:Name="BtnSaveAsSetup" Content="📄 另存为" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="SaveAsSetupEdits_Click"/>
-                        <Button x:Name="BtnSyncCarRanges" Content="🎮 同步本车档位表" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="SyncCarRanges_Click" ToolTip="开着 LMU 进入车库界面时点此按钮，抓取并永久缓存当前车型的精确可选档位表"/>
-                        <Button Content="📥 导入到车库" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ImportToGarage_Click" ToolTip="将别人发来的 .svm 调校一键归类放入游戏对应赛道目录（也支持直接把 .svm 拖进此页面）"/>
-                        <Button Content="📂 定位当前文件" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="RevealSetupAInExplorer_Click" ToolTip="在资源管理器中直接选中调校 A 的 .svm 文件，方便拖拽发给车友"/>
-                        <Button Content="🔍 临时对比 .svm" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ImportExternalSvm_Click" ToolTip="仅临时载入外部 .svm 文件进行对比，不复制到游戏目录"/>
-                        <Button Content="📁 调校目录" Style="{StaticResource SecondaryButtonStyle}" Click="OpenSetupsFolder_Click"/>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="调校对比与编辑（中文）" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
-                        <TextBlock Text="并排对比两套调校，双击「修改调校A档位」可直接编辑；支持直接把外部 .svm 拖进来一键导入车库" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,0"/>
-                    </StackPanel>
-                </DockPanel>
+                <!-- Header + Responsive Wrapping Toolbar (#4) -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                    <TextBlock Text="调校对比与编辑（中文）" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                    <TextBlock Text="并排对比两套调校，双击「修改调校A档位」可直接编辑（Ctrl+S 快捷保存）；支持把外部 .svm 拖进来一键导入车库" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,10"/>
+                    <WrapPanel Orientation="Horizontal">
+                        <Button x:Name="BtnSaveSetup" Content="💾 保存调校 A (Ctrl+S)" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" IsEnabled="False" Click="SaveSetupEdits_Click"/>
+                        <Button x:Name="BtnSaveAsSetup" Content="📄 另存为" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="SaveAsSetupEdits_Click"/>
+                        <Button x:Name="BtnSyncCarRanges" Content="🎮 同步本车档位表" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="SyncCarRanges_Click" ToolTip="开着 LMU 进入车库界面时点此按钮，抓取并永久缓存当前车型的精确可选档位表"/>
+                        <Button Content="📥 导入到车库" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="ImportToGarage_Click" ToolTip="将别人发来的 .svm 调校一键归类放入游戏对应赛道目录（也支持直接把 .svm 拖进此页面）"/>
+                        <Button Content="📂 定位当前文件" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="RevealSetupAInExplorer_Click" ToolTip="在资源管理器中直接选中调校 A 的 .svm 文件，方便拖拽发给车友"/>
+                        <Button Content="🔍 临时对比 .svm" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="ImportExternalSvm_Click" ToolTip="仅临时载入外部 .svm 文件进行对比，不复制到游戏目录"/>
+                        <Button Content="📁 调校目录" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,6" Click="OpenSetupsFolder_Click"/>
+                    </WrapPanel>
+                </StackPanel>
 
                 <!-- Setup Selectors -->
                 <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,10" Padding="12">
@@ -574,8 +574,14 @@
                         <GridSplitter.Template>
                             <ControlTemplate TargetType="GridSplitter">
                                 <Grid Background="Transparent">
-                                    <Border Height="3" Width="56" CornerRadius="1.5" Background="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border x:Name="GripBar" Height="4" Width="76" CornerRadius="2" Background="#475569" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="GripBar" Property="Background" Value="#E11D48"/>
+                                        <Setter TargetName="GripBar" Property="Width" Value="110"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </GridSplitter.Template>
                     </GridSplitter>
@@ -1163,7 +1169,10 @@
                 <DockPanel Grid.Row="2" Margin="0,0,0,12">
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <TextBlock DockPanel.Dock="Left" Text="历史备份快照" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
-                        <Button DockPanel.Dock="Right" Content="♻️ 恢复选中的备份" Style="{StaticResource SecondaryButtonStyle}" Click="RestoreBackup_Click"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="🗑️ 删除选中备份" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="DeleteBackup_Click"/>
+                            <Button Content="♻️ 恢复选中的备份" Style="{StaticResource SecondaryButtonStyle}" Click="RestoreBackup_Click"/>
+                        </StackPanel>
                     </DockPanel>
                     <Border Style="{StaticResource TableContainerStyle}">
                         <DataGrid x:Name="GridBackups">
