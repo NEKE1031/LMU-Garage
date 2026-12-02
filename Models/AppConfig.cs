@@ -3,6 +3,7 @@ namespace LMUGarage.Models;
 public sealed class AppConfig
 {
     public string LmuGamePath { get; set; } = string.Empty;
+    public string CustomUserName { get; set; } = string.Empty;
     public bool PrivacyMode { get; set; } = false;
     public double WindowWidth { get; set; } = 1480;
     public double WindowHeight { get; set; } = 840;

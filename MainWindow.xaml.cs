@@ -162,6 +162,7 @@ public partial class MainWindow : Window
         _config = _store.LoadConfig();
         ChkPrivacyMode.IsChecked = _config.PrivacyMode;
         ChkMainTopmost.IsChecked = _config.MainWindowTopmost;
+        TxtCustomUserName.Text = _config.CustomUserName;
         Topmost = _config.MainWindowTopmost;
 
         // Apply saved (or spacious P2-style default) window size, clamped to current screen work area
@@ -211,6 +212,7 @@ public partial class MainWindow : Window
             _isInitializing = true;
             ChkPrivacyMode.IsChecked = true;
             UpdateDriverNameDisplay();
+            UpdateHomeWelcomeUser();
             StatusSubText.Text = @"Steam\steamapps\common\Le Mans Ultimate";
             _isInitializing = false;
 
@@ -336,6 +338,38 @@ public partial class MainWindow : Window
     private void GoToSetup_Click(object sender, RoutedEventArgs e) => NavSetup.IsChecked = true;
     private void GoToResults_Click(object sender, RoutedEventArgs e) => NavResults.IsChecked = true;
     private void GoToBackup_Click(object sender, RoutedEventArgs e) => NavBackup.IsChecked = true;
+    private void GoToSettings_Click(object sender, RoutedEventArgs e) => NavSettings.IsChecked = true;
+
+    private void UpdateHomeWelcomeUser()
+    {
+        if (ChkPrivacyMode.IsChecked == true)
+        {
+            HomeWelcomeUserText.Text = "LMU 车手";
+            return;
+        }
+
+        string? name = _config.CustomUserName?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            name = _allSessions.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.DriverName))?.DriverName?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            name = Environment.UserName;
+        if (string.IsNullOrWhiteSpace(name))
+            name = "LMU 车手";
+
+        HomeWelcomeUserText.Text = name;
+    }
+
+    private void SaveCustomUserName_Click(object sender, RoutedEventArgs e)
+    {
+        _config.CustomUserName = TxtCustomUserName.Text.Trim();
+        _store.SaveConfig(_config);
+        UpdateHomeWelcomeUser();
+
+        var msg = string.IsNullOrWhiteSpace(_config.CustomUserName)
+            ? $"已清空自定义称呼，将自动显示为：{HomeWelcomeUserText.Text}"
+            : $"保存成功！起始页将欢迎你为：欢迎回来！{HomeWelcomeUserText.Text}";
+        MessageBox.Show(msg, "称呼已更新", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
 
     private void QuickBackupFromHome_Click(object sender, RoutedEventArgs e)
     {
@@ -360,6 +394,7 @@ public partial class MainWindow : Window
 
     private void UpdateHomeOverview(string? activeGameCarName)
     {
+        UpdateHomeWelcomeUser();
         int realSetups = _allSetups.Count(s => !s.IsTempModFile);
         var backups = BackupService.ListBackups(_store.BackupsDirectory);
 
@@ -1273,6 +1308,7 @@ public partial class MainWindow : Window
         _config.PrivacyMode = ChkPrivacyMode.IsChecked == true;
         _store.SaveConfig(_config);
         UpdateDriverNameDisplay();
+        UpdateHomeWelcomeUser();
         if (GridSessions.SelectedItem is RaceSessionResult selected)
             UpdateClassBenchmarkCard(selected);
     }
