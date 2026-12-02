@@ -189,6 +189,110 @@ public partial class MainWindow : Window
 
         _isInitializing = false;
         RefreshAllData();
+
+        var args = Environment.GetCommandLineArgs();
+        int capIdx = Array.FindIndex(args, a => a.Equals("--capture-docs", StringComparison.OrdinalIgnoreCase));
+        if (capIdx >= 0 && capIdx + 1 < args.Length)
+        {
+            _ = CaptureDocScreenshotsAsync(args[capIdx + 1]);
+        }
+    }
+
+    private async Task CaptureDocScreenshotsAsync(string outDir)
+    {
+        try
+        {
+            Directory.CreateDirectory(outDir);
+            WindowState = WindowState.Normal;
+            Width = 1440;
+            Height = 820;
+
+            // Enable Privacy Mode temporarily (without saving to user config) & mask local drive path
+            _isInitializing = true;
+            ChkPrivacyMode.IsChecked = true;
+            UpdateDriverNameDisplay();
+            StatusSubText.Text = @"Steam\steamapps\common\Le Mans Ultimate";
+            _isInitializing = false;
+
+            async Task SnapMainAsync(string fileName)
+            {
+                await Task.Delay(260);
+                UpdateLayout();
+                if (Content is FrameworkElement fe)
+                {
+                    int w = Math.Max(1, (int)Math.Round(fe.ActualWidth));
+                    int h = Math.Max(1, (int)Math.Round(fe.ActualHeight));
+                    var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                    rtb.Render(fe);
+                    ShareCardRenderer.SaveBitmapToPng(rtb, Path.Combine(outDir, fileName));
+                }
+            }
+
+            // 1. Home Overview
+            NavHome.IsChecked = true;
+            await SnapMainAsync("01-home.png");
+
+            // 2. Setup Compare & Edit
+            NavSetup.IsChecked = true;
+            await SnapMainAsync("02-setup-diff.png");
+
+            // 3. Results: Session Detail + Class Benchmark + Lap Chart
+            NavResults.IsChecked = true;
+            TabSessionHistory.IsChecked = true;
+            if (_validSessions.Count > 0)
+            {
+                var bestSample = _validSessions.OrderByDescending(s => s.ValidLaps).First();
+                GridSessions.SelectedItem = bestSample;
+                GridSessions.ScrollIntoView(bestSample);
+            }
+            await SnapMainAsync("03-results-detail.png");
+
+            // 4. Long-Term PB Progress Chart
+            TabProgressChart.IsChecked = true;
+            await SnapMainAsync("04-progress-chart.png");
+
+            // 5. High-Res Share Card (Privacy Mode ON!)
+            if (_allPbs.Count > 0)
+            {
+                var pbCard = ShareCardRenderer.RenderPbCard(_allPbs[0], privacyMode: true);
+                ShareCardRenderer.SaveBitmapToPng(pbCard, Path.Combine(outDir, "05-share-card.png"));
+            }
+            else if (_validSessions.Count > 0)
+            {
+                var sessCard = ShareCardRenderer.RenderSessionCard(_validSessions[0], privacyMode: true);
+                ShareCardRenderer.SaveBitmapToPng(sessCard, Path.Combine(outDir, "05-share-card.png"));
+            }
+
+            // 6. Fuel & VE Strategy Calculator
+            NavStrategy.IsChecked = true;
+            TabFuelCalc.IsChecked = true;
+            await SnapMainAsync("06-fuel-ve-calc.png");
+
+            // 7. Handling Diagnosis Doctor
+            TabDiagnosis.IsChecked = true;
+            await SnapMainAsync("07-diagnosis.png");
+
+            // 8. Alt+G In-Game Floating Overlay
+            var overlay = new GarageOverlayWindow(_config, () => { }, _store.DataDirectory);
+            overlay.Width = 440;
+            overlay.Height = 560;
+            overlay.Show();
+            await Task.Delay(260);
+            overlay.UpdateLayout();
+            if (overlay.Content is FrameworkElement ofe)
+            {
+                int ow = Math.Max(1, (int)Math.Round(ofe.ActualWidth));
+                int oh = Math.Max(1, (int)Math.Round(ofe.ActualHeight));
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(ow, oh, 96, 96, PixelFormats.Pbgra32);
+                rtb.Render(ofe);
+                ShareCardRenderer.SaveBitmapToPng(rtb, Path.Combine(outDir, "08-overlay.png"));
+            }
+            overlay.ShutdownOverlay();
+        }
+        finally
+        {
+            Application.Current.Shutdown();
+        }
     }
 
     private void RefreshAllData()

@@ -129,7 +129,7 @@
                     <RadioButton x:Name="TabSuspension" Content="悬架" Style="{StaticResource OverlayTabStyle}" Tag="3" Checked="GarageTab_Checked"/>
                     <RadioButton x:Name="TabDampers" Content="避震器" Style="{StaticResource OverlayTabStyle}" Tag="4" Checked="GarageTab_Checked"/>
                     <RadioButton x:Name="TabChassisAero" Content="车架和空气动力" Style="{StaticResource OverlayTabStyle}" Tag="5" Checked="GarageTab_Checked"/>
-                    <RadioButton x:Name="TabOverlayDiagnosis" Content="🩺 听诊" Style="{StaticResource OverlayTabStyle}" Tag="diag" Checked="GarageTab_Checked"/>
+                    <RadioButton x:Name="TabOverlayDiagnosis" Content="🔍 听诊" Style="{StaticResource OverlayTabStyle}" Tag="diag" Checked="GarageTab_Checked"/>
                     <RadioButton x:Name="TabOverlayTireRules" Content="🌡️ 速查" Style="{StaticResource OverlayTabStyle}" Tag="tire" Checked="GarageTab_Checked"/>
                 </WrapPanel>
 
