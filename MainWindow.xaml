@@ -91,10 +91,10 @@
                                         <TextBlock x:Name="HomeWelcomeUserText" Text="LMU 车手" FontSize="24" FontWeight="Bold" Foreground="#FBBF24" Margin="2,0,0,0"
                                                    Cursor="Hand" MouseLeftButtonUp="GoToSettings_Click" ToolTip="点击可自定义你的专属车手称呼"/>
                                         <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="v1.2.2" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                            <TextBlock Text="v1.2.3" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Text="专为 Le Mans Ultimate 中文玩家打造的轻量赛前 / 赛后工具箱：调校对比与编辑、个人 PB 成绩单、设置防丢保险箱与游戏内悬浮说明。"
+                                    <TextBlock Text="专为 Le Mans Ultimate 中文玩家打造的轻量赛前 / 赛后工具箱：调校对比与编辑、油量/VE 策略计算与手感听诊、个人 PB 成绩单与分享卡片、设置防丢保险箱及游戏内悬浮说明。"
                                                FontSize="13" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="20" Margin="0,6,16,10"/>
                                     <Border x:Name="HomeStatusPill" HorizontalAlignment="Left" Background="#162233" BorderBrush="#2A3B55" BorderThickness="1" CornerRadius="12" Padding="10,4">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -105,8 +105,9 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0">
-                                    <Button Content="✨ 打开游戏悬浮说明 (Alt+G)" Style="{StaticResource PrimaryButtonStyle}" Padding="16,10" Margin="0,0,0,10" Click="ToggleOverlay_Click"/>
-                                    <Button Content="🔧 进入调校对比与编辑" Style="{StaticResource SecondaryButtonStyle}" Padding="16,9" Click="GoToSetup_Click"/>
+                                    <Button Content="✨ 打开游戏悬浮说明 (Alt+G)" Style="{StaticResource PrimaryButtonStyle}" Padding="16,9" Margin="0,0,0,8" Click="ToggleOverlay_Click"/>
+                                    <Button Content="⛽ 赛前油量与手感诊断" Style="{StaticResource SecondaryButtonStyle}" Padding="16,8" Margin="0,0,0,8" Click="GoToStrategy_Click"/>
+                                    <Button Content="🔧 进入调校对比与编辑" Style="{StaticResource SecondaryButtonStyle}" Padding="16,8" Click="GoToSetup_Click"/>
                                 </StackPanel>
                             </Grid>
                         </DockPanel>
@@ -538,9 +539,9 @@
                 <!-- Session History + Lap Detail Split -->
                 <Grid x:Name="PanelSessionHistory" Grid.Row="3" Visibility="Collapsed">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="0.92*"/>
+                        <RowDefinition Height="0.62*" MinHeight="120"/>
                         <RowDefinition Height="10"/>
-                        <RowDefinition Height="1.18*"/>
+                        <RowDefinition Height="1.58*" MinHeight="220"/>
                     </Grid.RowDefinitions>
 
                     <Border Grid.Row="0" Style="{StaticResource TableContainerStyle}">
@@ -565,6 +566,19 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
+
+                    <!-- Draggable Horizontal Splitter between Session List & Lap Details (#1) -->
+                    <GridSplitter Grid.Row="1" Height="10" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                  ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                                  Background="Transparent" Cursor="SizeNS" ToolTip="上下拖动可自由调整场次列表与单圈明细的高度比例">
+                        <GridSplitter.Template>
+                            <ControlTemplate TargetType="GridSplitter">
+                                <Grid Background="Transparent">
+                                    <Border Height="3" Width="56" CornerRadius="1.5" Background="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </GridSplitter.Template>
+                    </GridSplitter>
 
                     <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="10">
                         <DockPanel>
@@ -610,7 +624,7 @@
                             <!-- Compact Lap Time Trend Chart -->
                             <Border x:Name="LapChartBorder" DockPanel.Dock="Top" Visibility="Collapsed"
                                     Background="#111622" BorderBrush="#232B3E" BorderThickness="1" CornerRadius="8"
-                                    Height="96" Margin="0,0,0,8" Padding="6,4">
+                                    Height="80" Margin="0,0,0,8" Padding="6,4">
                                 <Canvas x:Name="LapChartCanvas" ClipToBounds="True" SizeChanged="LapChartCanvas_SizeChanged"/>
                             </Border>
 
@@ -934,7 +948,11 @@
                             <!-- Pit Window & Stint Advice -->
                             <Border Style="{StaticResource CardStyle}" Padding="16">
                                 <StackPanel>
-                                    <TextBlock Text="📋 进站与跑法参考" FontSize="14" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <Button x:Name="BtnCopyFuelSummary" DockPanel.Dock="Right" Content="📋 复制策略摘要" Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="12,5" Click="CopyFuelSummary_Click" ToolTip="一键复制本场油量/VE 策略摘要，方便粘贴发给车队队友"/>
+                                        <TextBlock Text="📋 进站与跑法参考" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                    </DockPanel>
                                     <TextBlock x:Name="FuelResPitDetailText" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,6"/>
                                     <TextBlock Text="• 提示：联机排位/正赛若触发安全车或跟车尾流，实际耗油/VE 可能略低；但如果节奏比历史均速快很多，建议把「安全余量」设为 1~2 圈更稳妥。"
                                                FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
@@ -1216,8 +1234,13 @@
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="关于「LMU 车库管家」" FontSize="14" FontWeight="SemiBold" Foreground="White" Margin="0,0,0,10"/>
-                            <TextBlock Text="• 本软件专为 Le Mans Ultimate 中文玩家设计，定位为“赛前 / 赛后车库管家”。"
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                                <TextBlock Text="关于「LMU 车库管家」" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="5" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="v1.2.3" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="• 本软件专为 Le Mans Ultimate 中文玩家设计，定位为“赛前策略 / 赛后复盘车库大管家”。"
                                        TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,8"/>
                             <TextBlock Text="• 安全承诺：纯本地读写，不修改游戏程序、不注入游戏内存、不联网上传任何个人数据，完全无封号风险。"
                                        TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,8"/>

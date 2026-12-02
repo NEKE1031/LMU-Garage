@@ -274,6 +274,10 @@ public partial class MainWindow : Window
             TabDiagnosis.IsChecked = true;
             await SnapMainAsync("07-diagnosis.png");
 
+            // 9. Tire Window & Colored Rules Cheat Sheet
+            TabTireRules.IsChecked = true;
+            await SnapMainAsync("09-tire-rules.png");
+
             // 8. Alt+G In-Game Floating Overlay
             var overlay = new GarageOverlayWindow(_config, () => { }, _store.DataDirectory);
             overlay.Width = 440;
@@ -337,6 +341,7 @@ public partial class MainWindow : Window
 
     private void GoToSetup_Click(object sender, RoutedEventArgs e) => NavSetup.IsChecked = true;
     private void GoToResults_Click(object sender, RoutedEventArgs e) => NavResults.IsChecked = true;
+    private void GoToStrategy_Click(object sender, RoutedEventArgs e) => NavStrategy.IsChecked = true;
     private void GoToBackup_Click(object sender, RoutedEventArgs e) => NavBackup.IsChecked = true;
     private void GoToSettings_Click(object sender, RoutedEventArgs e) => NavSettings.IsChecked = true;
 
@@ -2157,6 +2162,11 @@ public partial class MainWindow : Window
         double fuelPerLap = TryParseFlexibleDouble(TxtFuelPerLap.Text, 2.8);
         double vePerLap = TryParseFlexibleDouble(TxtVePerLap.Text, 3.2);
         bool byTime = RadioFuelByTime.IsChecked == true;
+        TxtFuelDurationMin.IsEnabled = byTime;
+        TxtFuelDurationMin.Opacity = byTime ? 1.0 : 0.45;
+        TxtFuelFixedLaps.IsEnabled = !byTime;
+        TxtFuelFixedLaps.Opacity = !byTime ? 1.0 : 0.45;
+
         double durationMin = Math.Max(1, TryParseFlexibleDouble(TxtFuelDurationMin.Text, 40));
         int fixedLaps = Math.Max(1, (int)Math.Round(TryParseFlexibleDouble(TxtFuelFixedLaps.Text, 20)));
         int safetyLaps = Math.Max(0, (int)Math.Round(TryParseFlexibleDouble(TxtFuelSafetyLaps.Text, 1)));
@@ -2204,6 +2214,32 @@ public partial class MainWindow : Window
             : "全程免进站";
 
         FuelResPitDetailText.Text = res.PitWindowHint;
+    }
+
+    private void CopyFuelSummary_Click(object sender, RoutedEventArgs e)
+    {
+        var comboLabel = (ComboFuelProfile.SelectedItem as FuelVeComboProfile) is { } p
+            ? $"{p.TrackName} · {p.CarName}"
+            : $"自定义（均速 {TxtFuelLapTime.Text.Trim()}）";
+        var raceLabel = RadioFuelByTime.IsChecked == true
+            ? $"{TxtFuelDurationMin.Text.Trim()} 分钟正赛"
+            : $"{TxtFuelFixedLaps.Text.Trim()} 圈正赛";
+
+        var summary = $"[LMU 油量/VE 策略] {comboLabel} · {raceLabel}｜起步油量 {FuelResStartFuel.Text} / VE {FuelResStartVe.Text}｜预计 {FuelResTotalLaps.Text}｜{FuelResPitDetailText.Text}";
+        try
+        {
+            Clipboard.SetText(summary);
+            BtnCopyFuelSummary.Content = "✅ 已复制到剪贴板";
+            Dispatcher.BeginInvoke(async () =>
+            {
+                await Task.Delay(1800);
+                BtnCopyFuelSummary.Content = "📋 复制策略摘要";
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"复制失败：{ex.Message}", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private static double ParseLapTimeOrSeconds(string? text, double fallbackSeconds)

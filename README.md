@@ -5,7 +5,7 @@
 <h1 align="center">LMU 车库管家 (LMU Garage)</h1>
 
 <p align="center">
-  面向 <b>Le Mans Ultimate（勒芒终极版）</b> 玩家的轻量全中文 Windows 桌面助手（v1.2.2）
+  面向 <b>Le Mans Ultimate（勒芒终极版）</b> 玩家的轻量全中文 Windows 桌面助手（v1.2.3）
 </p>
 
 <p align="center">
@@ -63,6 +63,10 @@
 
 <p align="center">
   <img src="docs/images/07-diagnosis.png" alt="车辆手感听诊器" width="92%" />
+</p>
+
+<p align="center">
+  <img src="docs/images/09-tire-rules.png" alt="轮胎温度窗口与彩色分类规则速查" width="92%" />
 </p>
 
 ### ✨ 游戏内悬浮调校说明窗（`Alt + G`）
