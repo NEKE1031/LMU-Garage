@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>LMUGarage</AssemblyName>
+    <RootNamespace>LMUGarage</RootNamespace>
+    <Version>0.1.0</Version>
+    <Authors>LMUGarage Contributors</Authors>
+    <Product>LMU 车库管家 (LMU Garage)</Product>
+    <Description>面向 Le Mans Ultimate 玩家的轻量中文桌面工具：调校找不同对比、个人成绩单统计、游戏设置一键备份。</Description>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\logo.png" />
+  </ItemGroup>
+
+</Project>
