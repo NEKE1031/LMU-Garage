@@ -85,6 +85,14 @@ public partial class GarageOverlayWindow : Window
 
         RefreshVisibleTabList();
 
+        // Populate quick diagnosis & tire cheat sheet tabs inside the overlay
+        var symptoms = RaceStrategyCatalog.GetDiagnosisSymptoms();
+        ComboOverlaySymptom.ItemsSource = symptoms;
+        if (symptoms.Count > 0)
+            ComboOverlaySymptom.SelectedIndex = 0;
+        OverlayTireList.ItemsSource = RaceStrategyCatalog.GetTireWindowSpecs();
+        OverlayRuleList.ItemsSource = RaceStrategyCatalog.GetLmuRuleCards();
+
         _pollTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(450)
@@ -224,17 +232,43 @@ public partial class GarageOverlayWindow : Window
         if (!IsLoaded || sender is not RadioButton rb || rb.Tag == null)
             return;
 
-        if (int.TryParse(rb.Tag.ToString(), out int tabInt))
+        var tagStr = rb.Tag.ToString();
+        if (tagStr == "diag")
         {
+            GuideScrollViewer.Visibility = Visibility.Collapsed;
+            OverlayDiagnosisPanel.Visibility = Visibility.Visible;
+            OverlayTirePanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (tagStr == "tire")
+        {
+            GuideScrollViewer.Visibility = Visibility.Collapsed;
+            OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
+            OverlayTirePanel.Visibility = Visibility.Visible;
+            return;
+        }
+
+        if (int.TryParse(tagStr, out int tabInt))
+        {
+            GuideScrollViewer.Visibility = Visibility.Visible;
+            OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
+            OverlayTirePanel.Visibility = Visibility.Collapsed;
             _currentTab = (GarageTabId)tabInt;
             RefreshVisibleTabList();
         }
     }
 
+    private void OverlaySymptom_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ComboOverlaySymptom.SelectedItem is DiagnosisSymptom symptom)
+            OverlayDiagnosisList.ItemsSource = symptom.Steps;
+    }
+
     private void SelectTabProgrammatically(GarageTabId tab)
     {
-        if (_currentTab == tab)
-            return;
+        GuideScrollViewer.Visibility = Visibility.Visible;
+        OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
+        OverlayTirePanel.Visibility = Visibility.Collapsed;
 
         _currentTab = tab;
         RadioButton target = tab switch

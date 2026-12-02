@@ -1,0 +1,40 @@
+<Window x:Class="LMUGarage.ImportSetupDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="导入调校 (.svm) 到 LMU 车库"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Background="{StaticResource BgDeepBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+
+    <Border Margin="18" Style="{StaticResource CardStyle}" Padding="18">
+        <StackPanel>
+            <TextBlock Text="📥 将外部调校归档到 LMU 游戏目录" FontSize="16" FontWeight="Bold" Foreground="White" Margin="0,0,0,6"/>
+            <TextBlock Text="不用自己翻 Steam 目录，选好目标赛道即可一键放到游戏内可直接加载的位置。"
+                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+            <Border Background="#111622" BorderBrush="#263046" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock x:Name="TxtSourceFile" Text="源文件：-" FontSize="12.5" FontWeight="SemiBold" Foreground="#E2E8F0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtDetectedCar" Text="识别车型：-" FontSize="12" Foreground="#34D399" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="选择存放的赛道文件夹：" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+            <ComboBox x:Name="ComboTrackFolder" IsEditable="True" Margin="0,0,0,12"/>
+
+            <TextBlock Text="保存文件名（无需输入 .svm 后缀）：" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+            <TextBox x:Name="TxtTargetFileName" Margin="0,0,0,14"/>
+
+            <TextBlock x:Name="TxtTargetPathPreview" Text="" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="Cancel_Click"/>
+                <Button Content="✅ 一键导入到游戏车库" Style="{StaticResource PrimaryButtonStyle}" Click="ConfirmImport_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

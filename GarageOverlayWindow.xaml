@@ -121,7 +121,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 6 Game-Matched Garage Tabs -->
+                <!-- 6 Game-Matched Garage Tabs + Quick Diagnosis & Tire Cheat Sheet -->
                 <WrapPanel Grid.Row="1" Margin="0,0,0,6">
                     <RadioButton x:Name="TabBasic" Content="基础" Style="{StaticResource OverlayTabStyle}" IsChecked="True" Tag="0" Checked="GarageTab_Checked"/>
                     <RadioButton x:Name="TabPowertrain" Content="动力总成" Style="{StaticResource OverlayTabStyle}" Tag="1" Checked="GarageTab_Checked"/>
@@ -129,6 +129,8 @@
                     <RadioButton x:Name="TabSuspension" Content="悬架" Style="{StaticResource OverlayTabStyle}" Tag="3" Checked="GarageTab_Checked"/>
                     <RadioButton x:Name="TabDampers" Content="避震器" Style="{StaticResource OverlayTabStyle}" Tag="4" Checked="GarageTab_Checked"/>
                     <RadioButton x:Name="TabChassisAero" Content="车架和空气动力" Style="{StaticResource OverlayTabStyle}" Tag="5" Checked="GarageTab_Checked"/>
+                    <RadioButton x:Name="TabOverlayDiagnosis" Content="🩺 听诊" Style="{StaticResource OverlayTabStyle}" Tag="diag" Checked="GarageTab_Checked"/>
+                    <RadioButton x:Name="TabOverlayTireRules" Content="🌡️ 速查" Style="{StaticResource OverlayTabStyle}" Tag="tire" Checked="GarageTab_Checked"/>
                 </WrapPanel>
 
                 <!-- Smooth-Scrolling Parameter Guide List -->
@@ -184,6 +186,78 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Quick In-Game Handling Diagnosis Panel (#3) -->
+                <DockPanel x:Name="OverlayDiagnosisPanel" Grid.Row="2" Visibility="Collapsed">
+                    <ComboBox x:Name="ComboOverlaySymptom" DockPanel.Dock="Top" DisplayMemberPath="ListLabel"
+                              Margin="0,0,4,8" SelectionChanged="OverlaySymptom_SelectionChanged"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="OverlayDiagnosisList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#181F2E" BorderBrush="#283349" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,6,7">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,4">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding ActionBadge}" FontSize="11.5" FontWeight="Bold" Foreground="#34D399" Margin="6,0,0,0"/>
+                                                <TextBlock FontSize="12.5" FontWeight="Bold" Foreground="White" TextWrapping="Wrap">
+                                                    <Run Text="{Binding PriorityText}" Foreground="#FBBF24"/>
+                                                    <Run Text=" · "/>
+                                                    <Run Text="{Binding ParamName}"/>
+                                                </TextBlock>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding GarageTab, StringFormat=所属分页：{0}}" FontSize="11" Foreground="#93C5FD" Margin="0,0,0,3"/>
+                                            <TextBlock Text="{Binding Explanation}" FontSize="12" Foreground="#D1D5DB" TextWrapping="Wrap" LineHeight="18"/>
+                                            <TextBlock Text="{Binding SideEffect, StringFormat=⚠️ {0}}" FontSize="11" Foreground="#FCA5A5" TextWrapping="Wrap" LineHeight="16" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+
+                <!-- Quick In-Game Tire Window & Rules Panel (#7) -->
+                <ScrollViewer x:Name="OverlayTirePanel" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,6,6">
+                        <TextBlock Text="🌡️ 轮胎最佳工作温度窗口" FontSize="12.5" FontWeight="Bold" Foreground="#FCD34D" Margin="0,0,0,6"/>
+                        <ItemsControl x:Name="OverlayTireList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#181F2E" BorderBrush="#252E42" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,3">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding OptimalTempRange}" FontSize="12" FontWeight="Bold" Foreground="#34D399"/>
+                                                <TextBlock FontSize="12.5" FontWeight="Bold" Foreground="White">
+                                                    <Run Text="{Binding CarClass}" Foreground="#F43F5E"/>
+                                                    <Run Text=" · "/>
+                                                    <Run Text="{Binding Compound}"/>
+                                                </TextBlock>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding ColdStartTip}" FontSize="11.5" Foreground="#D1D5DB" TextWrapping="Wrap" LineHeight="17"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="📘 进站与规则提醒" FontSize="12.5" FontWeight="Bold" Foreground="#7DD3FC" Margin="0,6,0,6"/>
+                        <ItemsControl x:Name="OverlayRuleList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#151C2A" BorderBrush="#252E42" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <TextBlock FontSize="12" FontWeight="Bold" Foreground="White" Margin="0,0,0,3">
+                                                <Run Text="{Binding Icon}"/>
+                                                <Run Text=" "/>
+                                                <Run Text="{Binding Title}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Body}" FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="17"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </ScrollViewer>
             </Grid>
         </DockPanel>

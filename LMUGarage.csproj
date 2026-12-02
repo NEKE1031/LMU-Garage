@@ -8,10 +8,10 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>LMUGarage</AssemblyName>
     <RootNamespace>LMUGarage</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>LMUGarage Contributors</Authors>
     <Product>LMU 车库管家 (LMU Garage)</Product>
-    <Description>面向 Le Mans Ultimate 玩家的轻量中文桌面工具：调校找不同对比、个人成绩单统计、游戏设置一键备份。</Description>
+    <Description>面向 Le Mans Ultimate 玩家的轻量中文桌面工具：调校对比编辑、赛前油量/VE 策略与手感诊断、个人成绩单与战绩卡片、设置一键备份。</Description>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 

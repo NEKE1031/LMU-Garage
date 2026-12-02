@@ -165,7 +165,9 @@ public static class ResultsParser
                     FuelPercent = fuelRaw.HasValue ? $"{fuelRaw.Value * 100:F1}%" : "-",
                     FuelUsedPercent = fuelUsedRaw.HasValue ? $"{fuelUsedRaw.Value * 100:F1}%" : "-",
                     VePercent = veRaw.HasValue ? $"{veRaw.Value * 100:F1}%" : "-",
-                    VeUsedPercent = veUsedRaw.HasValue ? $"{veUsedRaw.Value * 100:F1}%" : "-"
+                    VeUsedPercent = veUsedRaw.HasValue ? $"{veUsedRaw.Value * 100:F1}%" : "-",
+                    FuelUsedFraction = fuelUsedRaw,
+                    VeUsedFraction = veUsedRaw
                 });
             }
 
@@ -196,6 +198,22 @@ public static class ResultsParser
             }
 
             double? avgLap = validLapTimes.Count > 0 ? validLapTimes.Average() : null;
+            double? theoBest = (minS1 > 0 && minS2 > 0 && minS3 > 0) ? (minS1 + minS2 + minS3) : null;
+
+            double? stdDev = null;
+            if (validLapTimes.Count >= 2 && avgLap.HasValue)
+            {
+                double mean = avgLap.Value;
+                // Exclude extreme outlier laps (> 107% of best lap, e.g. spin/crash) for realistic pace consistency
+                double cutoff = (bestLap ?? mean) * 1.07;
+                var cleanLaps = validLapTimes.Where(t => t <= cutoff).ToList();
+                if (cleanLaps.Count >= 2)
+                {
+                    double cleanMean = cleanLaps.Average();
+                    double variance = cleanLaps.Average(t => (t - cleanMean) * (t - cleanMean));
+                    stdDev = Math.Sqrt(variance);
+                }
+            }
 
             // Count incidents mentioning player name
             int incidentCount = 0;
@@ -204,6 +222,78 @@ public static class ResultsParser
             {
                 incidentCount = streamElem.Elements("Incident")
                     .Count(i => i.Value.Contains(driverName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Compute average clean fuel & VE consumption per lap (%) for the Fuel/VE Strategy Calculator
+            var cleanFuelRates = laps
+                .Where(l => !l.IsPitLap && l.LapTimeSeconds is > 10 && l.FuelUsedFraction is > 0.001 and < 0.8)
+                .Select(l => l.FuelUsedFraction!.Value * 100.0)
+                .ToList();
+            var cleanVeRates = laps
+                .Where(l => !l.IsPitLap && l.LapTimeSeconds is > 10 && l.VeUsedFraction is > 0.001 and < 0.8)
+                .Select(l => l.VeUsedFraction!.Value * 100.0)
+                .ToList();
+            double? avgFuelPct = cleanFuelRates.Count > 0 ? cleanFuelRates.Average() : null;
+            double? avgVePct = cleanVeRates.Count > 0 ? cleanVeRates.Average() : null;
+
+            // Find same-class fastest benchmark lap across all drivers in this session
+            var sameClassDrivers = drivers
+                .Where(d => string.IsNullOrWhiteSpace(carClass)
+                            || string.Equals(d.Element("CarClass")?.Value.Trim(), carClass, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            string benchDriver = string.Empty;
+            string benchCar = string.Empty;
+            double? benchLapTime = null;
+            double? benchS1 = null;
+            double? benchS2 = null;
+            double? benchS3 = null;
+            bool benchIsPlayer = false;
+
+            foreach (var drv in sameClassDrivers)
+            {
+                bool isDrvPlayer = string.Equals(drv.Element("isPlayer")?.Value.Trim(), "1", StringComparison.Ordinal);
+                double? drvBest = null;
+                double? drvS1 = null;
+                double? drvS2 = null;
+                double? drvS3 = null;
+
+                foreach (var le in drv.Elements("Lap"))
+                {
+                    if (string.Equals(le.Attribute("pit")?.Value, "1", StringComparison.Ordinal))
+                        continue;
+                    var lt = TryParseDouble(le.Value);
+                    if (lt is null or <= 10)
+                        continue;
+
+                    if (!drvBest.HasValue || lt.Value < drvBest.Value)
+                    {
+                        drvBest = lt.Value;
+                        drvS1 = TryParseDouble(le.Attribute("s1")?.Value);
+                        drvS2 = TryParseDouble(le.Attribute("s2")?.Value);
+                        drvS3 = TryParseDouble(le.Attribute("s3")?.Value);
+                    }
+                }
+
+                if (!drvBest.HasValue)
+                {
+                    var fallbackBest = TryParseDouble(drv.Element("BestLapTime")?.Value);
+                    if (fallbackBest is > 10)
+                        drvBest = fallbackBest;
+                }
+
+                if (drvBest.HasValue && (!benchLapTime.HasValue || drvBest.Value < benchLapTime.Value))
+                {
+                    benchLapTime = drvBest.Value;
+                    benchS1 = drvS1;
+                    benchS2 = drvS2;
+                    benchS3 = drvS3;
+                    benchDriver = drv.Element("Name")?.Value.Trim() ?? "未知车手";
+                    benchCar = drv.Element("CarType")?.Value.Trim()
+                               ?? drv.Element("VehName")?.Value.Trim()
+                               ?? string.Empty;
+                    benchIsPlayer = isDrvPlayer;
+                }
             }
 
             return new RaceSessionResult
@@ -223,8 +313,23 @@ public static class ResultsParser
                 ValidLaps = validLapTimes.Count,
                 BestLapSeconds = bestLap,
                 AverageValidLapSeconds = avgLap,
+                BestS1Seconds = minS1 > 0 ? minS1 : null,
+                BestS2Seconds = minS2 > 0 ? minS2 : null,
+                BestS3Seconds = minS3 > 0 ? minS3 : null,
+                TheoreticalBestSeconds = theoBest,
+                ConsistencyStdDevSeconds = stdDev,
+                AvgFuelUsedPercentPerLap = avgFuelPct,
+                AvgVeUsedPercentPerLap = avgVePct,
                 IncidentCount = incidentCount,
-                Laps = laps
+                Laps = laps,
+                ClassDriverCount = sameClassDrivers.Count,
+                IsPlayerClassFastest = benchIsPlayer,
+                ClassBenchmarkDriverName = benchDriver,
+                ClassBenchmarkCarName = benchCar,
+                ClassBenchmarkBestLapSeconds = benchLapTime,
+                ClassBenchmarkS1 = benchS1,
+                ClassBenchmarkS2 = benchS2,
+                ClassBenchmarkS3 = benchS3
             };
         }
         catch

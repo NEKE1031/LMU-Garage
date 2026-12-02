@@ -51,6 +51,7 @@
                     <RadioButton x:Name="NavHome" Content="🏠  首页概览" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavSetup" Content="🔧  调校找不同" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavResults" Content="🏁  个人成绩单" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavStrategy" Content="⛽  赛前策略与诊断" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavBackup" Content="🛡️  设置保险箱" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavSettings" Content="⚙️  路径与说明" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                 </StackPanel>
@@ -88,7 +89,7 @@
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="欢迎回到 LMU 车库管家" FontSize="24" FontWeight="Bold" Foreground="White"/>
                                         <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="v0.1" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                            <TextBlock Text="v1.2" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="专为 Le Mans Ultimate 中文玩家打造的轻量赛前 / 赛后工具箱：调校对比与编辑、个人 PB 成绩单、设置防丢保险箱与游戏内悬浮说明。"
@@ -199,7 +200,7 @@
             </ScrollViewer>
 
             <!-- ==================== PAGE 1: SETUP DIFF ==================== -->
-            <Grid x:Name="PageSetup" Visibility="Collapsed">
+            <Grid x:Name="PageSetup" Visibility="Collapsed" AllowDrop="True" DragOver="PageSetup_DragOver" Drop="PageSetup_Drop">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -215,12 +216,14 @@
                         <Button x:Name="BtnSaveSetup" Content="💾 保存调校 A" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" IsEnabled="False" Click="SaveSetupEdits_Click"/>
                         <Button x:Name="BtnSaveAsSetup" Content="📄 另存为" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="SaveAsSetupEdits_Click"/>
                         <Button x:Name="BtnSyncCarRanges" Content="🎮 同步本车档位表" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="SyncCarRanges_Click" ToolTip="开着 LMU 进入车库界面时点此按钮，抓取并永久缓存当前车型的精确可选档位表"/>
-                        <Button Content="📂 导入外部 .svm" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ImportExternalSvm_Click"/>
-                        <Button Content="📁 打开调校目录" Style="{StaticResource SecondaryButtonStyle}" Click="OpenSetupsFolder_Click"/>
+                        <Button Content="📥 导入到车库" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ImportToGarage_Click" ToolTip="将别人发来的 .svm 调校一键归类放入游戏对应赛道目录（也支持直接把 .svm 拖进此页面）"/>
+                        <Button Content="📂 定位当前文件" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="RevealSetupAInExplorer_Click" ToolTip="在资源管理器中直接选中调校 A 的 .svm 文件，方便拖拽发给车友"/>
+                        <Button Content="🔍 临时对比 .svm" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ImportExternalSvm_Click" ToolTip="仅临时载入外部 .svm 文件进行对比，不复制到游戏目录"/>
+                        <Button Content="📁 调校目录" Style="{StaticResource SecondaryButtonStyle}" Click="OpenSetupsFolder_Click"/>
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="调校对比与编辑（中文）" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
-                        <TextBlock Text="并排对比两套调校，双击「修改调校A档位」列可直接修改并保存" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,0"/>
+                        <TextBlock Text="并排对比两套调校，双击「修改调校A档位」可直接编辑；支持直接把外部 .svm 拖进来一键导入车库" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,0"/>
                     </StackPanel>
                 </DockPanel>
 
@@ -495,11 +498,17 @@
                     </Border>
                 </UniformGrid>
 
-                <!-- Sub-tab Switcher -->
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
-                    <RadioButton x:Name="TabPbList" Content="🏆 各赛道最快圈 (PB 榜)" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="ResultsTab_Checked" Margin="0,0,8,0"/>
-                    <RadioButton x:Name="TabSessionHistory" Content="📋 最近场次与单圈明细" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked"/>
-                </StackPanel>
+                <!-- Sub-tab Switcher + Share Card Button -->
+                <DockPanel Grid.Row="2" Margin="0,0,0,10">
+                    <Button x:Name="BtnGenerateShareCard" DockPanel.Dock="Right" Content="📸 生成战绩分享卡片" Style="{StaticResource PrimaryButtonStyle}" Click="GenerateShareCard_Click"
+                            ToolTip="将当前选中的 PB 或比赛场次生成高清赛车风图片，并自动复制到剪贴板方便发群"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="TabPbList" Content="🏆 各赛道最快圈 (PB 榜)" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="ResultsTab_Checked" Margin="0,0,8,0"/>
+                        <RadioButton x:Name="TabSessionHistory" Content="📋 有效场次与单圈明细" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked" Margin="0,0,8,0"/>
+                        <RadioButton x:Name="TabProgressChart" Content="📈 长期进步曲线" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked" Margin="0,0,8,0"/>
+                        <RadioButton x:Name="TabArchivedSessions" Content="📦 无成绩归档 (0)" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked"/>
+                    </StackPanel>
+                </DockPanel>
 
                 <!-- PB List Grid -->
                 <Border Grid.Row="3" Style="{StaticResource TableContainerStyle}" Visibility="{Binding Visibility, ElementName=GridPbList}">
@@ -527,9 +536,9 @@
                 <!-- Session History + Lap Detail Split -->
                 <Grid x:Name="PanelSessionHistory" Grid.Row="3" Visibility="Collapsed">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="1.15*"/>
+                        <RowDefinition Height="0.92*"/>
                         <RowDefinition Height="10"/>
-                        <RowDefinition Height="0.85*"/>
+                        <RowDefinition Height="1.18*"/>
                     </Grid.RowDefinitions>
 
                     <Border Grid.Row="0" Style="{StaticResource TableContainerStyle}">
@@ -541,7 +550,7 @@
                                 <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="名次" Binding="{Binding PositionText}" Width="82"/>
                                 <DataGridTextColumn Header="最快圈" Binding="{Binding BestLapText}" Width="105"/>
-                                <DataGridTextColumn Header="平均圈" Binding="{Binding AvgLapText}" Width="105"/>
+                                <DataGridTextColumn Header="理论最快" Binding="{Binding TheoreticalBestText}" Width="105"/>
                                 <DataGridTextColumn Header="有效/总圈" Width="85">
                                     <DataGridTextColumn.Binding>
                                         <MultiBinding StringFormat="{}{0}/{1}">
@@ -557,7 +566,52 @@
 
                     <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="10">
                         <DockPanel>
-                            <TextBlock x:Name="LapDetailHeader" DockPanel.Dock="Top" Text="点击上方任意一场记录，查看每一圈的分段与油量/虚拟能量明细" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="2,0,0,8"/>
+                            <!-- Header + Theoretical Best Metrics Strip -->
+                            <StackPanel DockPanel.Dock="Top" Margin="2,0,2,8">
+                                <TextBlock x:Name="LapDetailHeader" Text="点击上方任意一场记录，查看每一圈的分段与油量/虚拟能量明细" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
+                                <WrapPanel x:Name="LapMetricsStrip" Visibility="Collapsed" Margin="0,6,0,0">
+                                    <Border Background="#1B2335" BorderBrush="#2A3550" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,8,4">
+                                        <TextBlock x:Name="MetricTheoBestText" Text="⚡ 理论最快：--" FontSize="12" FontWeight="SemiBold" Foreground="#7DD3FC"/>
+                                    </Border>
+                                    <Border Background="#2A1E15" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,8,4">
+                                        <TextBlock x:Name="MetricPotentialText" Text="潜力空间：--" FontSize="12" FontWeight="SemiBold" Foreground="#FBBF24"/>
+                                    </Border>
+                                    <Border Background="#142923" BorderBrush="#065F46" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,8,4">
+                                        <TextBlock x:Name="MetricConsistencyText" Text="圈速稳定性：--" FontSize="12" FontWeight="SemiBold" Foreground="#34D399"/>
+                                    </Border>
+                                </WrapPanel>
+
+                                <!-- Same-Class Benchmark Comparison Card (#2) -->
+                                <Border x:Name="ClassBenchmarkBorder" Visibility="Collapsed"
+                                        Background="#171E2E" BorderBrush="#2C3854" BorderThickness="1" CornerRadius="8"
+                                        Padding="10,7" Margin="0,4,0,0">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                                            <Border Background="#111622" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,6,0">
+                                                <TextBlock x:Name="BenchmarkS1Text" Text="S1 --" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                                            </Border>
+                                            <Border Background="#111622" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,6,0">
+                                                <TextBlock x:Name="BenchmarkS2Text" Text="S2 --" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                                            </Border>
+                                            <Border Background="#111622" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="8,3">
+                                                <TextBlock x:Name="BenchmarkS3Text" Text="S3 --" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock x:Name="BenchmarkTitleText" Text="⚔️ 同组别最快标杆" FontSize="12" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="BenchmarkFocusHintText" Text="" FontSize="11.5" Foreground="#9CA3AF" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Compact Lap Time Trend Chart -->
+                            <Border x:Name="LapChartBorder" DockPanel.Dock="Top" Visibility="Collapsed"
+                                    Background="#111622" BorderBrush="#232B3E" BorderThickness="1" CornerRadius="8"
+                                    Height="96" Margin="0,0,0,8" Padding="6,4">
+                                <Canvas x:Name="LapChartCanvas" ClipToBounds="True" SizeChanged="LapChartCanvas_SizeChanged"/>
+                            </Border>
+
                             <Border Style="{StaticResource TableContainerStyle}">
                                 <DataGrid x:Name="GridLapDetails">
                                 <DataGrid.Columns>
@@ -626,6 +680,416 @@
                         </DockPanel>
                     </Border>
                 </Grid>
+
+                <!-- Long-Term PB Progress Chart Panel (#5) -->
+                <Grid x:Name="PanelProgressChart" Grid.Row="3" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="12" Margin="0,0,0,10">
+                        <DockPanel>
+                            <TextBlock x:Name="TxtProgressSummary" DockPanel.Dock="Right" Text="" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="赛道：" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="ComboProgressTrack" Width="210" Margin="0,0,14,0" SelectionChanged="ProgressFilter_Changed"/>
+                                <TextBlock Text="车型：" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="ComboProgressCar" Width="280" SelectionChanged="ProgressFilter_Changed"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,10">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="首场有效最快" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock x:Name="StatProgFirstLap" Text="--:--.---" FontSize="22" FontWeight="Bold" Foreground="#E2E8F0" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="4,0,4,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="当前个人 PB" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock x:Name="StatProgBestLap" Text="--:--.---" FontSize="22" FontWeight="Bold" Foreground="#C084FC" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="4,0,4,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="累计进步幅度" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock x:Name="StatProgTotalGain" Text="-" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="8,0,0,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="有效场次 / 破 PB 次数" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock x:Name="StatProgSessionCount" Text="0 场 / 0 次" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentAmberBrush}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="9" Height="9" Fill="#C084FC" Margin="0,0,5,0"/>
+                                    <TextBlock Text="紫点 = 刷新个人 PB" FontSize="11.5" Foreground="#C084FC" Margin="0,0,14,0"/>
+                                    <Ellipse Width="8" Height="8" Fill="#38BDF8" Margin="0,0,5,0"/>
+                                    <TextBlock Text="蓝点 = 常规有效场次（悬停看详情）" FontSize="11.5" Foreground="#9CA3AF"/>
+                                </StackPanel>
+                                <TextBlock Text="📈 历史 PB 成长折线图（纵轴越低代表圈速越快）" FontSize="13.5" FontWeight="SemiBold" Foreground="White"/>
+                            </DockPanel>
+                            <Border Background="#101521" BorderBrush="#232B3E" BorderThickness="1" CornerRadius="10" Padding="8">
+                                <Canvas x:Name="ProgressChartCanvas" ClipToBounds="True" SizeChanged="ProgressChartCanvas_SizeChanged"/>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Archived (No-Valid-Lap) Sessions Panel -->
+                <DockPanel x:Name="PanelArchivedSessions" Grid.Row="3" Visibility="Collapsed">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,0,10">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <Button Content="📦 整理到 Results\Archived 目录" Style="{StaticResource SecondaryButtonStyle}" Click="MoveEmptyResultsToArchiveFolder_Click"
+                                        ToolTip="将这些无有效圈速的日志安全移动到 Results\Archived 子文件夹（不会删除原文件），让游戏日志目录更清爽"/>
+                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"
+                                       Text="这里自动归档了所有没有跑出有效圈速（0 有效圈 / --:--.---）的练习或跳过场次，不会干扰主战绩列表。"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource TableContainerStyle}">
+                        <DataGrid x:Name="GridArchivedSessions">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="时间" Binding="{Binding SessionTimeText}" Width="140"/>
+                                <DataGridTextColumn Header="类型" Binding="{Binding SessionType}" Width="85"/>
+                                <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="180" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="名次" Binding="{Binding PositionText}" Width="85"/>
+                                <DataGridTextColumn Header="有效/总圈" Width="90">
+                                    <DataGridTextColumn.Binding>
+                                        <MultiBinding StringFormat="{}{0}/{1}">
+                                            <Binding Path="ValidLaps"/>
+                                            <Binding Path="TotalLaps"/>
+                                        </MultiBinding>
+                                    </DataGridTextColumn.Binding>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="碰撞次数" Binding="{Binding IncidentCount}" Width="80"/>
+                                <DataGridTextColumn Header="日志文件名" Binding="{Binding FileName}" Width="210" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </DockPanel>
+            </Grid>
+
+            <!-- ==================== PAGE 5: PRE-RACE STRATEGY & DIAGNOSIS (#1, #3, #7) ==================== -->
+            <Grid x:Name="PageStrategy" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="赛前策略与车辆诊断中心" FontSize="20" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="结合你自己的真实单圈数据计算油量/虚拟能量（VE），快速诊断车辆手感并速查 LMU 轮胎温度窗口与规则"
+                               FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,0"/>
+                </StackPanel>
+
+                <!-- Sub-Tabs -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                    <RadioButton x:Name="TabFuelCalc" Content="⛽ 油量 &amp; VE 计算器" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="StrategyTab_Checked" Margin="0,0,8,0"/>
+                    <RadioButton x:Name="TabDiagnosis" Content="🩺 车辆手感“听诊器”" Style="{StaticResource NavButtonStyle}" Checked="StrategyTab_Checked" Margin="0,0,8,0"/>
+                    <RadioButton x:Name="TabTireRules" Content="🌡️ 轮胎窗口 &amp; 规则速查" Style="{StaticResource NavButtonStyle}" Checked="StrategyTab_Checked"/>
+                </StackPanel>
+
+                <!-- SUB-TAB 1: FUEL & VE CALCULATOR (#1) -->
+                <ScrollViewer x:Name="PanelFuelCalc" Grid.Row="2" Visibility="Visible" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Margin="0,0,6,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="430"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Inputs Card -->
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="16" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="1. 载入我的历史实测数据（或手动填写）" FontSize="14" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                                <ComboBox x:Name="ComboFuelProfile" DisplayMemberPath="DisplayTitle" SelectionChanged="FuelProfile_SelectionChanged" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="TxtFuelProfileHint" Text="自动读取「个人成绩单」里的平均圈速、单圈油耗与 VE 消耗，也可直接手改。"
+                                           FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="平均圈速 (分:秒)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtFuelLapTime" Text="1:54.000" TextChanged="FuelInput_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="单圈油耗 (%)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtFuelPerLap" Text="2.80" TextChanged="FuelInput_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="单圈耗 VE (%)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtVePerLap" Text="3.20" TextChanged="FuelInput_Changed" ToolTip="LMP2 等无虚拟能量车型填 0 即可"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Height="1" Background="#252E42" Margin="0,6,0,14"/>
+
+                                <TextBlock Text="2. 比赛赛制与安全余量" FontSize="14" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <RadioButton x:Name="RadioFuelByTime" Content="按比赛时长（分钟）" Foreground="#E2E8F0" IsChecked="True" Margin="0,0,18,0" Checked="FuelInput_Changed"/>
+                                    <RadioButton x:Name="RadioFuelByLaps" Content="按固定圈数" Foreground="#E2E8F0" Checked="FuelInput_Changed"/>
+                                </StackPanel>
+
+                                <!-- Quick Presets -->
+                                <WrapPanel Margin="0,0,0,10">
+                                    <Button Content="20 分钟" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,6,6" Tag="20" Click="FuelPresetMinutes_Click"/>
+                                    <Button Content="40 分钟" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,6,6" Tag="40" Click="FuelPresetMinutes_Click"/>
+                                    <Button Content="60 分钟" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,6,6" Tag="60" Click="FuelPresetMinutes_Click"/>
+                                    <Button Content="90 分钟" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,6,6" Tag="90" Click="FuelPresetMinutes_Click"/>
+                                    <Button Content="2.4 小时勒芒" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,6,6" Tag="144" Click="FuelPresetMinutes_Click"/>
+                                </WrapPanel>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="比赛时长 (分)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtFuelDurationMin" Text="40" TextChanged="FuelInput_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="固定圈数 (圈)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtFuelFixedLaps" Text="20" TextChanged="FuelInput_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="安全余量 (圈)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtFuelSafetyLaps" Text="1" TextChanged="FuelInput_Changed"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <CheckBox x:Name="ChkFuelFormationLap" Content="包含暖胎/编队圈（自动多留 ~0.55 圈油量与 0.35 圈 VE）"
+                                          IsChecked="True" FontSize="12" Margin="0,4,0,0" Checked="FuelInput_Changed" Unchecked="FuelInput_Changed"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Right Results Card -->
+                        <StackPanel Grid.Column="2">
+                            <!-- Bottleneck Alert Banner -->
+                            <Border x:Name="FuelBottleneckBorder" Background="#142923" BorderBrush="#059669" BorderThickness="1.2" CornerRadius="10" Padding="16,13" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock x:Name="FuelBottleneckTitle" Text="✅ 单箱直跑 · 无需进站" FontSize="15.5" FontWeight="Bold" Foreground="#34D399"/>
+                                    <TextBlock x:Name="FuelBottleneckDetail" Text="" FontSize="12.5" Foreground="#E2E8F0" TextWrapping="Wrap" LineHeight="20" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 4 Strategy KPIs -->
+                            <UniformGrid Columns="2" Margin="0,0,0,12">
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,8,8" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="建议起步油量 (Fuel)" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock x:Name="FuelResStartFuel" Text="--%" FontSize="32" FontWeight="Bold" Foreground="#FBBF24" Margin="0,4,0,2"/>
+                                        <TextBlock x:Name="FuelResTotalFuelSub" Text="全程总耗油：--%" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardStyle}" Margin="8,0,0,8" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="建议起步虚拟能量 (VE)" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock x:Name="FuelResStartVe" Text="--%" FontSize="32" FontWeight="Bold" Foreground="#C084FC" Margin="0,4,0,2"/>
+                                        <TextBlock x:Name="FuelResTotalVeSub" Text="全程总耗 VE：--%" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,4,8,0" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="预计比赛圈数（含安全圈）" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock x:Name="FuelResTotalLaps" Text="-- 圈" FontSize="28" FontWeight="Bold" Foreground="White" Margin="0,4,0,2"/>
+                                        <TextBlock x:Name="FuelResMaxStintSub" Text="单箱极限续航：-- 圈" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardStyle}" Margin="8,4,0,0" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="预计进站次数" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock x:Name="FuelResPitStops" Text="0 次" FontSize="28" FontWeight="Bold" Foreground="#38BDF8" Margin="0,4,0,2"/>
+                                        <TextBlock x:Name="FuelResRefillSub" Text="每次进站补加：-" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <!-- Pit Window & Stint Advice -->
+                            <Border Style="{StaticResource CardStyle}" Padding="16">
+                                <StackPanel>
+                                    <TextBlock Text="📋 进站与跑法参考" FontSize="14" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                                    <TextBlock x:Name="FuelResPitDetailText" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,6"/>
+                                    <TextBlock Text="• 提示：联机排位/正赛若触发安全车或跟车尾流，实际耗油/VE 可能略低；但如果节奏比历史均速快很多，建议把「安全余量」设为 1~2 圈更稳妥。"
+                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- SUB-TAB 2: HANDLING DIAGNOSIS DOCTOR (#3) -->
+                <Grid x:Name="PanelDiagnosis" Grid.Row="2" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="340"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Symptom Picker List -->
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="点选你的车出现的手感症状：" FontSize="13.5" FontWeight="Bold" Foreground="White" Margin="4,2,4,10"/>
+                            <ListBox x:Name="ListDiagnosisSymptoms" Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     SelectionChanged="DiagnosisSymptom_SelectionChanged">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="10,9"/>
+                                        <Setter Property="Margin" Value="0,0,0,6"/>
+                                        <Setter Property="Foreground" Value="#CBD5E1"/>
+                                        <Setter Property="Background" Value="#121723"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#232C40" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="#1E273B"/>
+                                                            <Setter Property="Foreground" Value="White"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="#2D1521"/>
+                                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#E11D48"/>
+                                                            <Setter Property="Foreground" Value="White"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Phase}" FontSize="11" FontWeight="Bold" Foreground="#F43F5E"/>
+                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Prescription Detail Cards -->
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,6,10">
+                            <Border Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                                        <Border Background="#E11D48" CornerRadius="5" Padding="8,2" Margin="0,0,10,0">
+                                            <TextBlock x:Name="TxtDiagPhaseBadge" Text="入弯" FontSize="12" FontWeight="Bold" Foreground="White"/>
+                                        </Border>
+                                        <TextBlock x:Name="TxtDiagTitle" Text="请选择左侧症状" FontSize="17" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TxtDiagSummary" Text="" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20"/>
+                                    <TextBlock Text="💡 建议按「第 1 优先 → 第 2 优先 → 第 3 优先」顺序每次只改 1 项并上赛道试跑 2~3 圈，也可在游戏内按 Alt+G 切到「🩺 听诊」页随时查看。"
+                                               FontSize="12" Foreground="#7DD3FC" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl x:Name="ItemsDiagnosisSteps">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <DockPanel Margin="0,0,0,8">
+                                                    <Border DockPanel.Dock="Right" Background="#142923" BorderBrush="#059669" BorderThickness="1" CornerRadius="6" Padding="10,4">
+                                                        <TextBlock Text="{Binding ActionBadge}" FontSize="12.5" FontWeight="Bold" Foreground="#34D399"/>
+                                                    </Border>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Border Background="#2A1E15" BorderBrush="#D97706" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="0,0,8,0">
+                                                            <TextBlock Text="{Binding PriorityText}" FontSize="11.5" FontWeight="Bold" Foreground="#FBBF24"/>
+                                                        </Border>
+                                                        <Border Background="#1B2335" BorderBrush="#334155" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="0,0,10,0">
+                                                            <TextBlock Text="{Binding GarageTab}" FontSize="11.5" FontWeight="SemiBold" Foreground="#93C5FD"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding ParamName}" FontSize="15" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Explanation}" FontSize="13" Foreground="#E2E8F0" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,6"/>
+                                                <TextBlock FontSize="12" Foreground="#FCA5A5" TextWrapping="Wrap" LineHeight="19">
+                                                    <Run Text="⚠️ 副作用提醒："/>
+                                                    <Run Text="{Binding SideEffect}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- SUB-TAB 3: TIRE WINDOW & RULES CHEAT SHEET (#7) -->
+                <ScrollViewer x:Name="PanelTireRules" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,6,12">
+                        <TextBlock Text="🌡️ LMU 各组别轮胎最佳工作温度窗口" FontSize="15" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                        <Border Style="{StaticResource TableContainerStyle}" Margin="0,0,0,16">
+                            <DataGrid x:Name="GridTireWindows" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="组别" Binding="{Binding CarClass}" Width="105"/>
+                                    <DataGridTextColumn Header="轮胎配方" Binding="{Binding Compound}" Width="155" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="最佳工作温度" Binding="{Binding OptimalTempRange}" Width="125">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="#34D399"/>
+                                                <Setter Property="FontWeight" Value="Bold"/>
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="冷胎出站注意事项" Binding="{Binding ColdStartTip}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="适用场景与磨损特点" Binding="{Binding WearAndPaceNote}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+
+                        <TextBlock Text="📘 LMU 赛前必看规则与进站速查" FontSize="15" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                        <ItemsControl x:Name="ItemsLmuRules">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardStyle}" Padding="14,12" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                                                <TextBlock Text="{Binding Icon}" FontSize="15" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Body}" FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="20"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
 
             <!-- ==================== PAGE 3: BACKUP VAULT ==================== -->

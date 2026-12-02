@@ -17,12 +17,47 @@ public sealed class RaceSessionResult
     public int ValidLaps { get; set; }
     public double? BestLapSeconds { get; set; }
     public double? AverageValidLapSeconds { get; set; }
+    public double? BestS1Seconds { get; set; }
+    public double? BestS2Seconds { get; set; }
+    public double? BestS3Seconds { get; set; }
+    public double? TheoreticalBestSeconds { get; set; }
+    public double? ConsistencyStdDevSeconds { get; set; }
+    public double? AvgFuelUsedPercentPerLap { get; set; }
+    public double? AvgVeUsedPercentPerLap { get; set; }
     public int IncidentCount { get; set; }
     public List<LapRecord> Laps { get; set; } = new();
 
+    // Same-class fastest benchmark driver in this session (from XML)
+    public int ClassDriverCount { get; set; }
+    public bool IsPlayerClassFastest { get; set; }
+    public string ClassBenchmarkDriverName { get; set; } = string.Empty;
+    public string ClassBenchmarkCarName { get; set; } = string.Empty;
+    public double? ClassBenchmarkBestLapSeconds { get; set; }
+    public double? ClassBenchmarkS1 { get; set; }
+    public double? ClassBenchmarkS2 { get; set; }
+    public double? ClassBenchmarkS3 { get; set; }
+    public bool HasClassBenchmark => ClassBenchmarkBestLapSeconds.HasValue && ClassBenchmarkBestLapSeconds.Value > 10;
+
     public string SessionTimeText => SessionTime.ToString("yyyy-MM-dd HH:mm");
+    public bool HasValidResult => ValidLaps > 0 || (BestLapSeconds.HasValue && BestLapSeconds.Value > 10);
     public string BestLapText => FormatLapTime(BestLapSeconds);
     public string AvgLapText => FormatLapTime(AverageValidLapSeconds);
+    public string TheoreticalBestText => FormatLapTime(TheoreticalBestSeconds);
+    public string PotentialGainText
+    {
+        get
+        {
+            if (!BestLapSeconds.HasValue || !TheoreticalBestSeconds.HasValue)
+                return "-";
+            double diff = BestLapSeconds.Value - TheoreticalBestSeconds.Value;
+            if (diff <= 0.002)
+                return "完美拼接圈";
+            return $"可挖 -{diff:F3}s";
+        }
+    }
+    public string ConsistencyText => ConsistencyStdDevSeconds.HasValue
+        ? $"±{ConsistencyStdDevSeconds.Value:F2}s"
+        : "-";
     public string PositionText => FinishPosition.HasValue && TotalDrivers > 0
         ? $"P{FinishPosition.Value} / {TotalDrivers}"
         : "-";
@@ -48,6 +83,8 @@ public sealed class LapRecord
     public string FuelUsedPercent { get; set; } = string.Empty;
     public string VePercent { get; set; } = string.Empty;
     public string VeUsedPercent { get; set; } = string.Empty;
+    public double? FuelUsedFraction { get; set; }
+    public double? VeUsedFraction { get; set; }
     public bool IsPitLap { get; set; }
     public bool IsBestLap { get; set; }
     public bool IsBestS1 { get; set; }
