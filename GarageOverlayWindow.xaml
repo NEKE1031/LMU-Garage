@@ -201,9 +201,9 @@
                                             <DockPanel Margin="0,0,0,4">
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding ActionBadge}" FontSize="11.5" FontWeight="Bold" Foreground="#34D399" Margin="6,0,0,0"/>
                                                 <TextBlock FontSize="12.5" FontWeight="Bold" Foreground="White" TextWrapping="Wrap">
-                                                    <Run Text="{Binding PriorityText}" Foreground="#FBBF24"/>
+                                                    <Run Text="{Binding PriorityText, Mode=OneWay}" Foreground="#FBBF24"/>
                                                     <Run Text=" · "/>
-                                                    <Run Text="{Binding ParamName}"/>
+                                                    <Run Text="{Binding ParamName, Mode=OneWay}"/>
                                                 </TextBlock>
                                             </DockPanel>
                                             <TextBlock Text="{Binding GarageTab, StringFormat=所属分页：{0}}" FontSize="11" Foreground="#93C5FD" Margin="0,0,0,3"/>
@@ -229,9 +229,9 @@
                                             <DockPanel Margin="0,0,0,3">
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding OptimalTempRange}" FontSize="12" FontWeight="Bold" Foreground="#34D399"/>
                                                 <TextBlock FontSize="12.5" FontWeight="Bold" Foreground="White">
-                                                    <Run Text="{Binding CarClass}" Foreground="#F43F5E"/>
+                                                    <Run Text="{Binding CarClass, Mode=OneWay}" Foreground="{Binding ClassColorHex, Mode=OneWay}"/>
                                                     <Run Text=" · "/>
-                                                    <Run Text="{Binding Compound}"/>
+                                                    <Run Text="{Binding Compound, Mode=OneWay}"/>
                                                 </TextBlock>
                                             </DockPanel>
                                             <TextBlock Text="{Binding ColdStartTip}" FontSize="11.5" Foreground="#D1D5DB" TextWrapping="Wrap" LineHeight="17"/>
@@ -244,15 +244,23 @@
                         <ItemsControl x:Name="OverlayRuleList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#151C2A" BorderBrush="#252E42" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,6">
-                                        <StackPanel>
-                                            <TextBlock FontSize="12" FontWeight="Bold" Foreground="White" Margin="0,0,0,3">
-                                                <Run Text="{Binding Icon}"/>
-                                                <Run Text=" "/>
-                                                <Run Text="{Binding Title}"/>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Body}" FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="17"/>
-                                        </StackPanel>
+                                    <Border Background="{Binding CardBgHex}" BorderBrush="#2A354D" BorderThickness="1" CornerRadius="8" Margin="0,0,0,6">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Left" Width="4" Background="{Binding AccentColorHex}" CornerRadius="8,0,0,8"/>
+                                            <StackPanel Margin="10,7,9,7">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,3">
+                                                    <Border Background="#182030" BorderBrush="{Binding AccentColorHex}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
+                                                        <TextBlock Text="{Binding CategoryTag}" FontSize="10" FontWeight="Bold" Foreground="{Binding AccentColorHex}"/>
+                                                    </Border>
+                                                    <TextBlock FontSize="12" FontWeight="Bold" Foreground="{Binding AccentColorHex}" TextWrapping="Wrap">
+                                                        <Run Text="{Binding Icon, Mode=OneWay}"/>
+                                                        <Run Text=" "/>
+                                                        <Run Text="{Binding Title, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Body}" FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="17"/>
+                                            </StackPanel>
+                                        </DockPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

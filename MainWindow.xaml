@@ -735,7 +735,7 @@
                                     <Ellipse Width="9" Height="9" Fill="#C084FC" Margin="0,0,5,0"/>
                                     <TextBlock Text="紫点 = 刷新个人 PB" FontSize="11.5" Foreground="#C084FC" Margin="0,0,14,0"/>
                                     <Ellipse Width="8" Height="8" Fill="#38BDF8" Margin="0,0,5,0"/>
-                                    <TextBlock Text="蓝点 = 常规有效场次（悬停看详情）" FontSize="11.5" Foreground="#9CA3AF"/>
+                                    <TextBlock Text="蓝点 = 常规场次（悬停看详情 · 双击直达该圈明细）" FontSize="11.5" Foreground="#9CA3AF"/>
                                 </StackPanel>
                                 <TextBlock Text="📈 历史 PB 成长折线图（纵轴越低代表圈速越快）" FontSize="13.5" FontWeight="SemiBold" Foreground="White"/>
                             </DockPanel>
@@ -989,7 +989,7 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Phase}" FontSize="11" FontWeight="Bold" Foreground="#F43F5E"/>
+                                            <TextBlock Text="{Binding Phase}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding PhaseColorHex}"/>
                                             <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </DataTemplate>
@@ -1037,7 +1037,7 @@
                                                 <TextBlock Text="{Binding Explanation}" FontSize="13" Foreground="#E2E8F0" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,6"/>
                                                 <TextBlock FontSize="12" Foreground="#FCA5A5" TextWrapping="Wrap" LineHeight="19">
                                                     <Run Text="⚠️ 副作用提醒："/>
-                                                    <Run Text="{Binding SideEffect}"/>
+                                                    <Run Text="{Binding SideEffect, Mode=OneWay}"/>
                                                 </TextBlock>
                                             </StackPanel>
                                         </Border>
@@ -1051,11 +1051,19 @@
                 <!-- SUB-TAB 3: TIRE WINDOW & RULES CHEAT SHEET (#7) -->
                 <ScrollViewer x:Name="PanelTireRules" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,6,12">
-                        <TextBlock Text="🌡️ LMU 各组别轮胎最佳工作温度窗口" FontSize="15" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                        <TextBlock Text="🌡️ LMU 各组别轮胎最佳工作温度窗口" FontSize="15" FontWeight="Bold" Foreground="#FCD34D" Margin="0,0,0,8"/>
                         <Border Style="{StaticResource TableContainerStyle}" Margin="0,0,0,16">
                             <DataGrid x:Name="GridTireWindows" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="组别" Binding="{Binding CarClass}" Width="105"/>
+                                    <DataGridTextColumn Header="组别" Binding="{Binding CarClass}" Width="105">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{Binding ClassColorHex}"/>
+                                                <Setter Property="FontWeight" Value="Bold"/>
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="轮胎配方" Binding="{Binding Compound}" Width="155" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                     <DataGridTextColumn Header="最佳工作温度" Binding="{Binding OptimalTempRange}" Width="125">
                                         <DataGridTextColumn.ElementStyle>
@@ -1072,18 +1080,24 @@
                             </DataGrid>
                         </Border>
 
-                        <TextBlock Text="📘 LMU 赛前必看规则与进站速查" FontSize="15" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+                        <TextBlock Text="📘 LMU 赛前必看规则与进站速查" FontSize="15" FontWeight="Bold" Foreground="#7DD3FC" Margin="0,0,0,8"/>
                         <ItemsControl x:Name="ItemsLmuRules">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource CardStyle}" Padding="14,12" Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                                                <TextBlock Text="{Binding Icon}" FontSize="15" Margin="0,0,8,0"/>
-                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                    <Border Background="{Binding CardBgHex}" BorderBrush="#28334A" BorderThickness="1" CornerRadius="10" Margin="0,0,0,10">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Left" Width="5" Background="{Binding AccentColorHex}" CornerRadius="10,0,0,10"/>
+                                            <StackPanel Margin="14,12,14,12">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                                                    <Border Background="#141C2B" BorderBrush="{Binding AccentColorHex}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding CategoryTag}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding AccentColorHex}"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Icon}" FontSize="15" Foreground="{Binding AccentColorHex}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="Bold" Foreground="{Binding AccentColorHex}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Body}" FontSize="13" Foreground="#D6DFEC" TextWrapping="Wrap" LineHeight="21"/>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Body}" FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="20"/>
-                                        </StackPanel>
+                                        </DockPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

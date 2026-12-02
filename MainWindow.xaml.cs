@@ -1697,7 +1697,7 @@ public partial class MainWindow : Window
             StrokeLineJoin = PenLineJoin.Round
         });
 
-        // Session nodes + date labels
+        // Session nodes (double-click to jump straight to that session's best lap) + date labels
         int step = history.Count > 16 ? 3 : (history.Count > 9 ? 2 : 1);
         for (int i = 0; i < history.Count; i++)
         {
@@ -1705,20 +1705,59 @@ public partial class MainWindow : Window
             double x = MapX(i);
             double y = MapY(s.BestLapSeconds!.Value);
             bool isPb = pbFlags[i];
-            double size = isPb ? 11 : 7.5;
+            double baseSize = isPb ? 11 : 8;
+            double hoverSize = baseSize + 4;
 
             var dot = new Ellipse
             {
-                Width = size,
-                Height = size,
+                Width = baseSize,
+                Height = baseSize,
                 Fill = new SolidColorBrush(isPb ? Color.FromRgb(192, 132, 252) : Color.FromRgb(56, 189, 248)),
                 Stroke = Brushes.White,
-                StrokeThickness = isPb ? 2 : 1,
-                ToolTip = $"{s.SessionTimeText} · {s.SessionType}\n本场最快：{s.BestLapText}{(isPb ? " 🏆 刷新 PB!" : "")}\n有效圈：{s.ValidLaps}/{s.TotalLaps}"
+                StrokeThickness = isPb ? 2 : 1.2,
+                IsHitTestVisible = false
             };
-            Canvas.SetLeft(dot, x - size / 2);
-            Canvas.SetTop(dot, y - size / 2);
+            Canvas.SetLeft(dot, x - baseSize / 2);
+            Canvas.SetTop(dot, y - baseSize / 2);
             ProgressChartCanvas.Children.Add(dot);
+
+            // Generous invisible hit target so double-clicking any dot feels effortless
+            const double hitSize = 24;
+            var hitTarget = new Ellipse
+            {
+                Width = hitSize,
+                Height = hitSize,
+                Fill = Brushes.Transparent,
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = $"{s.SessionTimeText} · {s.SessionType}\n本场最快：{s.BestLapText}{(isPb ? " 🏆 刷新 PB!" : "")}\n有效圈：{s.ValidLaps}/{s.TotalLaps}\n💡 双击查看该场最佳圈详细数据"
+            };
+            Canvas.SetLeft(hitTarget, x - hitSize / 2);
+            Canvas.SetTop(hitTarget, y - hitSize / 2);
+
+            hitTarget.MouseEnter += (_, _) =>
+            {
+                dot.Width = hoverSize;
+                dot.Height = hoverSize;
+                Canvas.SetLeft(dot, x - hoverSize / 2);
+                Canvas.SetTop(dot, y - hoverSize / 2);
+            };
+            hitTarget.MouseLeave += (_, _) =>
+            {
+                dot.Width = baseSize;
+                dot.Height = baseSize;
+                Canvas.SetLeft(dot, x - baseSize / 2);
+                Canvas.SetTop(dot, y - baseSize / 2);
+            };
+            var capturedSession = s;
+            hitTarget.MouseLeftButtonDown += (_, args) =>
+            {
+                if (args.ClickCount == 2)
+                {
+                    JumpToSessionBestLap(capturedSession);
+                    args.Handled = true;
+                }
+            };
+            ProgressChartCanvas.Children.Add(hitTarget);
 
             if (i % step == 0 || i == history.Count - 1)
             {
@@ -1732,6 +1771,28 @@ public partial class MainWindow : Window
                 Canvas.SetTop(dateLbl, topPad + plotH + 8);
                 ProgressChartCanvas.Children.Add(dateLbl);
             }
+        }
+    }
+
+    private void JumpToSessionBestLap(RaceSessionResult session)
+    {
+        TabSessionHistory.IsChecked = true;
+        GridSessions.SelectedItem = session;
+        GridSessions.ScrollIntoView(session);
+
+        var bestLap = session.Laps.FirstOrDefault(l => l.IsBestLap)
+                      ?? session.Laps
+                          .Where(l => l.LapTimeSeconds.HasValue && l.LapTimeSeconds.Value > 10 && !l.IsPitLap)
+                          .OrderBy(l => l.LapTimeSeconds!.Value)
+                          .FirstOrDefault();
+
+        if (bestLap != null)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                GridLapDetails.SelectedItem = bestLap;
+                GridLapDetails.ScrollIntoView(bestLap);
+            });
         }
     }
 
@@ -1866,7 +1927,7 @@ public partial class MainWindow : Window
         };
         LapChartCanvas.Children.Add(polyline);
 
-        // Data points + lap numbers
+        // Data points (click/double-click to jump to that lap in table) + lap numbers
         for (int i = 0; i < validLaps.Count; i++)
         {
             var lap = validLaps[i];
@@ -1881,11 +1942,31 @@ public partial class MainWindow : Window
                 Fill = new SolidColorBrush(lap.IsBestLap ? Color.FromRgb(192, 132, 252) : Color.FromRgb(96, 165, 250)),
                 Stroke = Brushes.White,
                 StrokeThickness = lap.IsBestLap ? 1.5 : 0.8,
-                ToolTip = $"第 {lap.LapNumber} 圈 · {lap.LapTimeText}（S1 {lap.S1Text} / S2 {lap.S2Text} / S3 {lap.S3Text}）"
+                IsHitTestVisible = false
             };
             Canvas.SetLeft(dot, x - dotSize / 2);
             Canvas.SetTop(dot, y - dotSize / 2);
             LapChartCanvas.Children.Add(dot);
+
+            const double lapHitSize = 18;
+            var lapHit = new Ellipse
+            {
+                Width = lapHitSize,
+                Height = lapHitSize,
+                Fill = Brushes.Transparent,
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = $"第 {lap.LapNumber} 圈 · {lap.LapTimeText}（S1 {lap.S1Text} / S2 {lap.S2Text} / S3 {lap.S3Text}）\n💡 点击定位到下方该圈明细"
+            };
+            Canvas.SetLeft(lapHit, x - lapHitSize / 2);
+            Canvas.SetTop(lapHit, y - lapHitSize / 2);
+            var capturedLap = lap;
+            lapHit.MouseLeftButtonDown += (_, args) =>
+            {
+                GridLapDetails.SelectedItem = capturedLap;
+                GridLapDetails.ScrollIntoView(capturedLap);
+                args.Handled = true;
+            };
+            LapChartCanvas.Children.Add(lapHit);
 
             // Show lap number labels cleanly (thin out if many laps)
             int step = validLaps.Count > 24 ? 3 : (validLaps.Count > 14 ? 2 : 1);

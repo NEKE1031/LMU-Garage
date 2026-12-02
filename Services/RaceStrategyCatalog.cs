@@ -51,6 +51,7 @@ public sealed class DiagnosisSymptom
 {
     public string Id { get; set; } = string.Empty;
     public string Phase { get; set; } = string.Empty;
+    public string PhaseColorHex { get; set; } = "#F43F5E";
     public string Title { get; set; } = string.Empty;
     public string Summary { get; set; } = string.Empty;
     public List<DiagnosisStep> Steps { get; set; } = new();
@@ -61,6 +62,7 @@ public sealed class DiagnosisSymptom
 public sealed class TireWindowSpec
 {
     public string CarClass { get; set; } = string.Empty;
+    public string ClassColorHex { get; set; } = "#F43F5E";
     public string Compound { get; set; } = string.Empty;
     public string OptimalTempRange { get; set; } = string.Empty;
     public string ColdStartTip { get; set; } = string.Empty;
@@ -70,6 +72,9 @@ public sealed class TireWindowSpec
 public sealed class LmuRuleCard
 {
     public string Icon { get; set; } = string.Empty;
+    public string CategoryTag { get; set; } = string.Empty;
+    public string AccentColorHex { get; set; } = "#38BDF8";
+    public string CardBgHex { get; set; } = "#151D2C";
     public string Title { get; set; } = string.Empty;
     public string Body { get; set; } = string.Empty;
 }
@@ -266,7 +271,7 @@ public static class RaceStrategyCatalog
 
     public static List<DiagnosisSymptom> GetDiagnosisSymptoms()
     {
-        return new List<DiagnosisSymptom>
+        var list = new List<DiagnosisSymptom>
         {
             new()
             {
@@ -399,6 +404,22 @@ public static class RaceStrategyCatalog
                 ]
             }
         };
+
+        foreach (var item in list)
+        {
+            item.PhaseColorHex = item.Phase switch
+            {
+                "入弯" => "#38BDF8",
+                "弯中" => "#C084FC",
+                "出弯" => "#34D399",
+                "刹车" => "#FB7185",
+                "路肩" => "#FBBF24",
+                "直道" => "#60A5FA",
+                "轮胎" => "#FB923C",
+                _ => "#F43F5E"
+            };
+        }
+        return list;
     }
 
     public static List<TireWindowSpec> GetTireWindowSpecs()
@@ -408,6 +429,7 @@ public static class RaceStrategyCatalog
             new()
             {
                 CarClass = "Hypercar",
+                ClassColorHex = "#FB7185",
                 Compound = "软胎 (Soft)",
                 OptimalTempRange = "75°C ~ 98°C",
                 ColdStartTip = "LMU 禁用暖胎毯！出站第 1 圈极滑（约 25~35°C），前 3 个弯温和刹车与给油，避免原地画龙。",
@@ -416,6 +438,7 @@ public static class RaceStrategyCatalog
             new()
             {
                 CarClass = "Hypercar",
+                ClassColorHex = "#FB7185",
                 Compound = "中性胎 (Medium)",
                 OptimalTempRange = "80°C ~ 105°C",
                 ColdStartTip = "需要 1.5 ~ 2 圈完整进入工作窗口，冷胎阶段可稍微前移刹车平衡 +1% 保平安。",
@@ -424,6 +447,7 @@ public static class RaceStrategyCatalog
             new()
             {
                 CarClass = "Hypercar",
+                ClassColorHex = "#FB7185",
                 Compound = "硬胎 (Hard)",
                 OptimalTempRange = "85°C ~ 112°C",
                 ColdStartTip = "冷胎极硬且升温慢（约 2~3 圈），切忌出站第一圈就跟人硬拼晚刹车。",
@@ -432,6 +456,7 @@ public static class RaceStrategyCatalog
             new()
             {
                 CarClass = "LMP2",
+                ClassColorHex = "#60A5FA",
                 Compound = "统一干胎 (Goodyear)",
                 OptimalTempRange = "75°C ~ 100°C",
                 ColdStartTip = "LMP2 无 ABS 且下压力高，出站前 1 圈重刹极易锁死前轮，建议前两圈温柔踩刹。",
@@ -440,6 +465,7 @@ public static class RaceStrategyCatalog
             new()
             {
                 CarClass = "LMGT3",
+                ClassColorHex = "#FBBF24",
                 Compound = "中性胎 (Medium · 唯一干胎)",
                 OptimalTempRange = "75°C ~ 100°C",
                 ColdStartTip = "GT3 有 ABS 与 TC 兜底，但冷胎第 1 圈同样容易入弯推头、压路肩侧滑，第 2 圈中段开始发力最稳。",
@@ -448,6 +474,7 @@ public static class RaceStrategyCatalog
             new()
             {
                 CarClass = "全组别",
+                ClassColorHex = "#2DD4BF",
                 Compound = "雨胎 (Wet)",
                 OptimalTempRange = "50°C ~ 80°C",
                 ColdStartTip = "赛道表面完全变干或出现明显干线后，雨胎几圈内就会冲上 100°C+ 迅速报废，记得及时进站换干胎。",
@@ -462,31 +489,46 @@ public static class RaceStrategyCatalog
         {
             new()
             {
-                Icon = "🧊",
+                Icon = "❄",
+                CategoryTag = "冷胎暖胎",
+                AccentColorHex = "#38BDF8",
+                CardBgHex = "#121D2B",
                 Title = "无暖胎毯（Cold Tires）出站守则",
                 Body = "遵循真实 WEC 规则，LMU 取消了暖胎毯。排位赛/正赛出站时轮胎只有环境温度（约 20~35°C）。出站圈不要盲目左右猛蛇行，平稳大力直线加速 + 线性渐进刹车，利用刹车盘热量传导进轮毂是最高效、最安全的暖胎方法。"
             },
             new()
             {
                 Icon = "⚡",
+                CategoryTag = "能量策略",
+                AccentColorHex = "#C084FC",
+                CardBgHex = "#1D162B",
                 Title = "虚拟能量（VE）与燃油双重管理",
                 Body = "Hypercar 和 LMGT3 同时受「燃油」与「虚拟能量 VE」限制（LMP2 仅受燃油限制）。哪怕油箱还有 20% 的油，只要 VE 归零就会触发罚时！耐力赛进站时间与 VE 补充量直接挂钩，所以进站时只需加够跑完下一段 VE 的油量，多加油只会白白加重车身。"
             },
             new()
             {
-                Icon = "🌧️",
+                Icon = "🌧",
+                CategoryTag = "雨战天气",
+                AccentColorHex = "#2DD4BF",
+                CardBgHex = "#112426",
                 Title = "干湿胎切换临界参考",
                 Body = "小雨刚落、路面仅微潮（Damp）时，干胎通常仍比雨胎快，此时适当调高 TC / 提前刹车即可；当路面开始反光、出现明显水花或干胎单圈比平时慢 4~5 秒以上时，果断进站换雨胎。雨停后若走线开始变浅发白，就要准备切回干胎。"
             },
             new()
             {
                 Icon = "🔧",
+                CategoryTag = "进站战术",
+                AccentColorHex = "#FBBF24",
+                CardBgHex = "#241D14",
                 Title = "进站策略与换胎时间",
                 Body = "LMU 遵循真实 WEC 进站顺序：先加注燃油/VE，完成后才开始换胎（两者不是同时进行的！）。因此 30~45 分钟短耐力赛如果轮胎寿命仍 > 55% 且节奏稳定，只补油/VE 不换胎（或只换磨损最重的一侧两轮）往往能省下 10~18 秒进站时间！"
             },
             new()
             {
                 Icon = "🚩",
+                CategoryTag = "赛会规则",
+                AccentColorHex = "#FB7185",
+                CardBgHex = "#26151C",
                 Title = "赛道限制（Track Limits）与罚时",
                 Body = "LMU 联机采用「切弯扣分制」：轻微四轮出白线会累计警告分（若主动松油退还时间可免记分），达到阈值直接判罚通过维修区（Drive-Through）。排位赛单圈任何一次切弯都会直接取消该圈成绩，飞驰圈过路肩宁可留 10cm 余量。"
             }
