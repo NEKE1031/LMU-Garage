@@ -25,7 +25,16 @@ public sealed class RaceSessionResult
     public double? AvgFuelUsedPercentPerLap { get; set; }
     public double? AvgVeUsedPercentPerLap { get; set; }
     public int IncidentCount { get; set; }
+    public bool IsDedicatedServer { get; set; }
+    public double FuelMultiplier { get; set; } = 1.0;
+    public double TireMultiplier { get; set; } = 1.0;
     public List<LapRecord> Laps { get; set; } = new();
+
+    // Same-class AI / opponent pace distribution (used for AI difficulty recommendation)
+    public int SameClassAiCount { get; set; }
+    public double? SameClassAiBestLapSeconds { get; set; }
+    public double? SameClassAiTop3AvgSeconds { get; set; }
+    public double? SameClassAiMedianLapSeconds { get; set; }
 
     // Same-class fastest benchmark driver in this session (from XML)
     public int ClassDriverCount { get; set; }

@@ -8,12 +8,35 @@ public sealed class FuelVeComboProfile
     public string CarName { get; set; } = string.Empty;
     public string CarClass { get; set; } = string.Empty;
     public double AvgLapSeconds { get; set; }
-    public double FuelPctPerLap { get; set; }
+    public double FuelPctPerLap { get; set; } // Normalized to 1x fuel multiplier
     public double VePctPerLap { get; set; }
     public bool UsesVirtualEnergy => VePctPerLap > 0.05;
     public int SampleLaps { get; set; }
+    public double DefaultTireLifeAt1x { get; set; } = 32.0;
+    public string SourceMultiplierNote { get; set; } = string.Empty;
 
     public string DisplayTitle => $"{TrackName} · {CarName}（约 {RaceSessionResult.FormatLapTime(AvgLapSeconds)}，样本 {SampleLaps} 圈）";
+}
+
+public sealed class StintPlanItem
+{
+    public int StintIndex { get; init; }
+    public int StartLap { get; init; }
+    public int EndLap { get; init; }
+    public int StintLaps { get; init; }
+    public int? PitLap { get; init; }
+    public int RefuelToAddPct { get; init; }
+    public int VeToAddPct { get; init; }
+    public bool ChangeTires { get; init; }
+    public int TireRemainPctAtEnd { get; init; }
+    public int EstimatedPitSec { get; init; }
+    public string ActionSummary { get; init; } = string.Empty;
+
+    public string StintTitle => $"Stint {StintIndex}";
+    public string LapRangeText => $"L{StartLap} ~ L{EndLap}（{StintLaps} 圈）";
+    public string PitLapText => PitLap.HasValue ? $"第 {PitLap.Value} 圈进站" : "冲线完赛 🏁";
+    public string TireStatusText => ChangeTires ? $"换 4 胎（剩约 {TireRemainPctAtEnd}%）" : $"不换胎（剩约 {TireRemainPctAtEnd}%）";
+    public string PitDurationText => PitLap.HasValue ? $"约 {EstimatedPitSec}s" : "-";
 }
 
 public sealed class FuelVeCalculationResult
@@ -25,6 +48,12 @@ public sealed class FuelVeCalculationResult
     public bool UsesVe { get; set; }
     public int PitStopsNeeded { get; set; }
     public int MaxLapsPerStint { get; set; }
+    public int MaxLapsByFuel { get; set; }
+    public int MaxLapsByVe { get; set; }
+    public int MaxLapsByTire { get; set; }
+    public double FuelMultiplier { get; set; } = 1.0;
+    public double TireMultiplier { get; set; } = 1.0;
+    public int StartFuelCapPct { get; set; } = 100;
     public int RecommendedStartFuelPct { get; set; }
     public int RecommendedStartVePct { get; set; }
     public int RefuelPerStopPct { get; set; }
@@ -32,7 +61,9 @@ public sealed class FuelVeCalculationResult
     public string PitWindowHint { get; set; } = string.Empty;
     public string BottleneckTitle { get; set; } = string.Empty;
     public string BottleneckDetail { get; set; } = string.Empty;
-    public string BottleneckLevel { get; set; } = "ok"; // ok, fuel, ve
+    public string BottleneckLevel { get; set; } = "ok"; // ok, fuel, ve, tire
+    public string StrategyCompareHint { get; set; } = string.Empty;
+    public List<StintPlanItem> Stints { get; set; } = new();
 }
 
 public sealed class DiagnosisStep
@@ -90,33 +121,37 @@ public static class RaceStrategyCatalog
 
         foreach (var g in groups)
         {
-            var cleanLaps = g.SelectMany(s => s.Laps)
-                .Where(l => !l.IsPitLap && l.LapTimeSeconds is > 10)
+            var lapWithMult = g.SelectMany(s => s.Laps.Select(l => (Lap: l, FuelMult: Math.Max(1.0, s.FuelMultiplier))))
+                .Where(x => !x.Lap.IsPitLap && x.Lap.LapTimeSeconds is > 10)
                 .ToList();
 
-            if (cleanLaps.Count == 0)
+            if (lapWithMult.Count == 0)
                 continue;
 
-            double bestLap = cleanLaps.Min(l => l.LapTimeSeconds!.Value);
-            var paceLaps = cleanLaps.Where(l => l.LapTimeSeconds!.Value <= bestLap * 1.07).ToList();
-            if (paceLaps.Count == 0) paceLaps = cleanLaps;
+            double bestLap = lapWithMult.Min(x => x.Lap.LapTimeSeconds!.Value);
+            var paceLaps = lapWithMult.Where(x => x.Lap.LapTimeSeconds!.Value <= bestLap * 1.07).ToList();
+            if (paceLaps.Count == 0) paceLaps = lapWithMult;
 
-            double avgLap = paceLaps.Average(l => l.LapTimeSeconds!.Value);
+            double avgLap = paceLaps.Average(x => x.Lap.LapTimeSeconds!.Value);
 
-            var fuelSamples = paceLaps
-                .Where(l => l.FuelUsedFraction is > 0.001 and < 0.8)
-                .Select(l => l.FuelUsedFraction!.Value * 100.0)
+            // Normalize fuel usage back to 1x multiplier so user can freely simulate 1x / 2x / 3x races
+            var fuelSamples1x = paceLaps
+                .Where(x => x.Lap.FuelUsedFraction is > 0.001 and < 0.8)
+                .Select(x => (x.Lap.FuelUsedFraction!.Value * 100.0) / x.FuelMult)
                 .ToList();
             var veSamples = paceLaps
-                .Where(l => l.VeUsedFraction is > 0.001 and < 0.8)
-                .Select(l => l.VeUsedFraction!.Value * 100.0)
+                .Where(x => x.Lap.VeUsedFraction is > 0.001 and < 0.8)
+                .Select(x => x.Lap.VeUsedFraction!.Value * 100.0)
                 .ToList();
 
             string carClass = g.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.CarClass))?.CarClass ?? string.Empty;
+            bool hadHighMult = g.Any(s => s.FuelMultiplier > 1.05);
 
-            // Sensible fallback defaults if older XML lacks fuelUsed/veUsed attributes
-            double fuelPct = fuelSamples.Count > 0 ? fuelSamples.Average() : 2.8;
+            double fuelPct = fuelSamples1x.Count > 0 ? fuelSamples1x.Average() : 2.8;
             double vePct = veSamples.Count > 0 ? veSamples.Average() : (carClass.Contains("LMP2", StringComparison.OrdinalIgnoreCase) ? 0.0 : 3.2);
+            double defaultTireLife = carClass.Contains("Hyper", StringComparison.OrdinalIgnoreCase) ? 30.0
+                : carClass.Contains("LMP2", StringComparison.OrdinalIgnoreCase) ? 32.0
+                : 35.0;
 
             result.Add(new FuelVeComboProfile
             {
@@ -126,7 +161,9 @@ public static class RaceStrategyCatalog
                 AvgLapSeconds = avgLap,
                 FuelPctPerLap = Math.Round(fuelPct, 2),
                 VePctPerLap = Math.Round(vePct, 2),
-                SampleLaps = paceLaps.Count
+                SampleLaps = paceLaps.Count,
+                DefaultTireLifeAt1x = defaultTireLife,
+                SourceMultiplierNote = hadHighMult ? "（已自动按原日志燃油倍率换算回 1x 基准）" : string.Empty
             });
         }
 
@@ -138,82 +175,190 @@ public static class RaceStrategyCatalog
 
     public static FuelVeCalculationResult CalculateFuelAndVe(
         double lapSeconds,
-        double fuelPctPerLap,
+        double fuelPctPerLapAt1x,
         double vePctPerLap,
         bool isDurationMode,
         double durationMinutes,
         int fixedLaps,
         int safetyLaps,
-        bool includeFormationLap)
+        bool includeFormationLap,
+        double fuelMultiplier = 1.0,
+        double tireMultiplier = 1.0,
+        double startFuelCapPct = 100.0,
+        double tireLifeLapsAt1x = 34.0,
+        bool enableTireWearLimit = true)
     {
         lapSeconds = Math.Max(20, lapSeconds);
-        fuelPctPerLap = Math.Max(0.1, fuelPctPerLap);
+        fuelMultiplier = Math.Clamp(fuelMultiplier, 0.5, 10.0);
+        tireMultiplier = Math.Clamp(tireMultiplier, 0.5, 10.0);
+        startFuelCapPct = Math.Clamp(startFuelCapPct, 20.0, 100.0);
+        tireLifeLapsAt1x = Math.Clamp(tireLifeLapsAt1x, 5.0, 120.0);
+
+        double effectiveFuelPerLap = Math.Max(0.1, fuelPctPerLapAt1x * fuelMultiplier);
         vePctPerLap = Math.Max(0.0, vePctPerLap);
 
         int baseLaps = isDurationMode
             ? Math.Max(1, (int)Math.Ceiling((durationMinutes * 60.0) / lapSeconds))
             : Math.Max(1, fixedLaps);
 
-        // Formation lap burns roughly 0.55 lap of fuel and negligible/small VE (conservative 0.4 lap VE if applicable)
-        double formationFuel = includeFormationLap ? fuelPctPerLap * 0.55 : 0.0;
+        // Formation lap burns roughly 0.55 lap of fuel and small VE
+        double formationFuel = includeFormationLap ? effectiveFuelPerLap * 0.55 : 0.0;
         double formationVe = (includeFormationLap && vePctPerLap > 0.05) ? vePctPerLap * 0.35 : 0.0;
 
         int totalLaps = baseLaps + Math.Max(0, safetyLaps);
-        double totalFuelPct = totalLaps * fuelPctPerLap + formationFuel;
+        double totalFuelPct = totalLaps * effectiveFuelPerLap + formationFuel;
         bool usesVe = vePctPerLap > 0.05;
         double totalVePct = usesVe ? (totalLaps * vePctPerLap + formationVe) : 0.0;
 
-        // Usable tank / VE capacity per stint (leave ~1.5% margin so you never sputter before pit entry)
-        const double usablePerStint = 98.5;
-        int maxLapsByFuel = Math.Max(1, (int)Math.Floor(usablePerStint / fuelPctPerLap));
-        int maxLapsByVe = usesVe ? Math.Max(1, (int)Math.Floor(usablePerStint / vePctPerLap)) : int.MaxValue;
-        int maxLapsPerStint = Math.Min(maxLapsByFuel, maxLapsByVe);
+        // Usable tank / VE / Tire capacity per stint
+        const double usableFullTank = 98.5;
+        double firstStintUsableFuel = Math.Min(usableFullTank, startFuelCapPct - 1.0);
+        int maxLapsByFuel = Math.Max(1, (int)Math.Floor(usableFullTank / effectiveFuelPerLap));
+        int maxLapsByFirstTank = Math.Max(1, (int)Math.Floor((firstStintUsableFuel - formationFuel) / effectiveFuelPerLap));
+        int maxLapsByVe = usesVe ? Math.Max(1, (int)Math.Floor(usableFullTank / vePctPerLap)) : int.MaxValue;
+        int maxLapsByTire = enableTireWearLimit
+            ? Math.Max(1, (int)Math.Floor(tireLifeLapsAt1x / tireMultiplier))
+            : int.MaxValue;
 
-        double maxResourcePct = Math.Max(totalFuelPct, totalVePct);
-        int stints = Math.Max(1, (int)Math.Ceiling(maxResourcePct / usablePerStint));
+        int maxLapsPerStint = Math.Min(Math.Min(maxLapsByFuel, maxLapsByVe), maxLapsByTire);
+        int firstStintCapLaps = Math.Min(maxLapsPerStint, maxLapsByFirstTank);
+
+        // Determine minimum stint count needed for totalLaps
+        int stints;
+        if (totalLaps <= firstStintCapLaps)
+        {
+            stints = 1;
+        }
+        else
+        {
+            int remainingAfterFirst = Math.Max(0, totalLaps - firstStintCapLaps);
+            stints = 1 + (int)Math.Ceiling((double)remainingAfterFirst / maxLapsPerStint);
+        }
+
         int pitStops = Math.Max(0, stints - 1);
 
+        // Build per-stint schedule
+        var stintList = new List<StintPlanItem>();
         int startFuelPct;
         int startVePct;
-        int refuelPerStop;
-        int veRefillPerStop;
+        int refuelPerStop = 0;
+        int veRefillPerStop = 0;
         string pitWindow;
 
         if (pitStops == 0)
         {
-            startFuelPct = Math.Min(100, (int)Math.Ceiling(totalFuelPct));
+            startFuelPct = Math.Min((int)Math.Round(startFuelCapPct), Math.Min(100, (int)Math.Ceiling(totalFuelPct)));
             startVePct = usesVe ? Math.Min(100, (int)Math.Ceiling(totalVePct)) : 0;
-            refuelPerStop = 0;
-            veRefillPerStop = 0;
-            pitWindow = "无需进站，一箱油/VE 可直接跑完！";
+            pitWindow = "无需进站，一箱油 / VE / 单套胎可直接跑完！";
+
+            int tireRemainEnd = enableTireWearLimit
+                ? Math.Clamp((int)Math.Round((1.0 - (totalLaps * tireMultiplier / tireLifeLapsAt1x)) * 100.0), 0, 100)
+                : 100;
+
+            stintList.Add(new StintPlanItem
+            {
+                StintIndex = 1,
+                StartLap = 1,
+                EndLap = baseLaps,
+                StintLaps = baseLaps,
+                PitLap = null,
+                RefuelToAddPct = 0,
+                VeToAddPct = 0,
+                ChangeTires = false,
+                TireRemainPctAtEnd = tireRemainEnd,
+                EstimatedPitSec = 0,
+                ActionSummary = $"起步油 {startFuelPct}%{(usesVe ? $" · VE {startVePct}%" : "")}，全程一停不进直接冲线 🏁"
+            });
         }
         else
         {
-            // Even-split strategy: start full on limiting resource, top up evenly at pit stops
-            double fuelPerStint = totalFuelPct / stints;
-            double vePerStint = usesVe ? (totalVePct / stints) : 0.0;
+            // Distribute laps across stints cleanly, respecting firstStintCapLaps and maxLapsPerStint
+            var lapsPerStint = new int[stints];
+            int lapsLeft = totalLaps;
+            for (int i = 0; i < stints; i++)
+            {
+                int stintsLeft = stints - i;
+                int ideal = (int)Math.Ceiling((double)lapsLeft / stintsLeft);
+                int cap = i == 0 ? firstStintCapLaps : maxLapsPerStint;
+                int assigned = Math.Clamp(ideal, 1, Math.Min(cap, lapsLeft - (stintsLeft - 1)));
+                lapsPerStint[i] = assigned;
+                lapsLeft -= assigned;
+            }
 
-            // Start with full limiting resource (or slightly higher for first stint + formation lap)
-            startFuelPct = Math.Min(100, (int)Math.Ceiling(Math.Min(100.0, fuelPerStint + formationFuel + fuelPctPerLap * 0.5)));
+            startFuelPct = Math.Min((int)Math.Round(startFuelCapPct),
+                Math.Min(100, (int)Math.Ceiling(lapsPerStint[0] * effectiveFuelPerLap + formationFuel + effectiveFuelPerLap * 0.35)));
             startVePct = usesVe
-                ? Math.Min(100, (int)Math.Ceiling(Math.Min(100.0, vePerStint + formationVe + vePctPerLap * 0.5)))
+                ? Math.Min(100, (int)Math.Ceiling(lapsPerStint[0] * vePctPerLap + formationVe + vePctPerLap * 0.35))
                 : 0;
 
-            double remainFuel = Math.Max(0, totalFuelPct - startFuelPct);
-            double remainVe = usesVe ? Math.Max(0, totalVePct - startVePct) : 0.0;
+            var pitLapHints = new List<string>();
+            int cumulativeLap = 0;
+            int lapsOnCurrentTires = 0;
+            int totalRefuelSum = 0;
+            int totalVeSum = 0;
+            int totalTireChanges = 0;
 
-            refuelPerStop = Math.Min(100, (int)Math.Ceiling(remainFuel / pitStops));
-            veRefillPerStop = usesVe ? Math.Min(100, (int)Math.Ceiling(remainVe / pitStops)) : 0;
-
-            // Compute suggested pit laps
-            var pitLaps = new List<string>();
-            for (int i = 1; i <= pitStops; i++)
+            for (int i = 0; i < stints; i++)
             {
-                int targetLap = (int)Math.Round((double)baseLaps * i / stints);
-                targetLap = Math.Min(targetLap, maxLapsPerStint * i);
-                pitLaps.Add($"第 {Math.Max(1, targetLap)} 圈前后");
+                int stintLaps = lapsPerStint[i];
+                int startLap = cumulativeLap + 1;
+                int endLap = Math.Min(baseLaps, cumulativeLap + stintLaps);
+                if (endLap < startLap) endLap = startLap;
+                cumulativeLap += stintLaps;
+                lapsOnCurrentTires += stintLaps;
+
+                bool isLast = (i == stints - 1);
+                int nextLaps = isLast ? 0 : lapsPerStint[i + 1];
+
+                int nextFuelNeed = isLast ? 0 : Math.Min(100, (int)Math.Ceiling(nextLaps * effectiveFuelPerLap + effectiveFuelPerLap * 0.35));
+                int nextVeNeed = (isLast || !usesVe) ? 0 : Math.Min(100, (int)Math.Ceiling(nextLaps * vePctPerLap + vePctPerLap * 0.35));
+
+                // Decide if tire change is needed before next stint
+                bool needTireChange = !isLast && enableTireWearLimit
+                    && (lapsOnCurrentTires + nextLaps > maxLapsByTire);
+
+                int tireRemainEnd = enableTireWearLimit
+                    ? Math.Clamp((int)Math.Round((1.0 - (lapsOnCurrentTires * tireMultiplier / tireLifeLapsAt1x)) * 100.0), 0, 100)
+                    : 100;
+
+                int pitSec = 0;
+                if (!isLast)
+                {
+                    // Rough LMU pit timing: ~0.24s per % fuel/VE + 14s pit lane transit + ~18s if changing 4 tires
+                    double energyPct = Math.Max(nextFuelNeed, nextVeNeed);
+                    pitSec = (int)Math.Round(14 + energyPct * 0.24 + (needTireChange ? 18 : 0));
+                    totalRefuelSum += nextFuelNeed;
+                    totalVeSum += nextVeNeed;
+                    if (needTireChange) totalTireChanges++;
+                    pitLapHints.Add($"第 {endLap} 圈");
+                }
+
+                string action = isLast
+                    ? "最后一段冲刺直至冲线 🏁"
+                    : $"补油 {nextFuelNeed}%{(usesVe ? $" · 补 VE {nextVeNeed}%" : "")} · {(needTireChange ? "换 4 条新胎" : "不换胎省 ~18s")}";
+
+                stintList.Add(new StintPlanItem
+                {
+                    StintIndex = i + 1,
+                    StartLap = startLap,
+                    EndLap = endLap,
+                    StintLaps = stintLaps,
+                    PitLap = isLast ? null : endLap,
+                    RefuelToAddPct = nextFuelNeed,
+                    VeToAddPct = nextVeNeed,
+                    ChangeTires = needTireChange,
+                    TireRemainPctAtEnd = tireRemainEnd,
+                    EstimatedPitSec = pitSec,
+                    ActionSummary = action
+                });
+
+                if (needTireChange)
+                    lapsOnCurrentTires = 0;
             }
-            pitWindow = $"需进站 {pitStops} 次（建议进站窗口：{string.Join(" / ", pitLaps)}）";
+
+            refuelPerStop = (int)Math.Round((double)totalRefuelSum / pitStops);
+            veRefillPerStop = usesVe ? (int)Math.Round((double)totalVeSum / pitStops) : 0;
+            pitWindow = $"需进站 {pitStops} 次（建议窗口：{string.Join(" / ", pitLapHints)}，其中换胎 {totalTireChanges} 次）";
         }
 
         string bottleneckTitle;
@@ -225,29 +370,33 @@ public static class RaceStrategyCatalog
             level = "ok";
             bottleneckTitle = "✅ 单箱直跑 · 无需进站";
             bottleneckDetail = usesVe
-                ? $"本场油量（需 {totalFuelPct:F1}%）与虚拟能量 VE（需 {totalVePct:F1}%）均在单箱上限内，起步按推荐值装填即可轻车上阵。"
-                : $"本场预计耗油 {totalFuelPct:F1}%（当前车型无 VE 限制），起步加 {startFuelPct}% 即可跑完。";
+                ? $"当前倍率（油 {fuelMultiplier:0.#}x / 胎 {tireMultiplier:0.#}x）下，油量（需 {totalFuelPct:F1}%）、VE（需 {totalVePct:F1}%）与轮胎寿命（可跑 {maxLapsByTire} 圈）均足够一跑到底。"
+                : $"当前倍率（油 {fuelMultiplier:0.#}x / 胎 {tireMultiplier:0.#}x）下，预计耗油 {totalFuelPct:F1}%，起步加 {startFuelPct}% 即可直跑完赛。";
         }
-        else if (usesVe && totalVePct > totalFuelPct + 1.0)
+        else if (enableTireWearLimit && maxLapsByTire < maxLapsByFuel && maxLapsByTire < maxLapsByVe)
+        {
+            level = "tire";
+            bottleneckTitle = "🛞 瓶颈提示：轮胎磨损将最先到达极限！";
+            bottleneckDetail = $"在 {tireMultiplier:0.#}x 胎耗倍率下，一套胎最多安全跑 {maxLapsByTire} 圈（满油可跑 {maxLapsByFuel} 圈{(usesVe ? $"，满 VE 可跑 {maxLapsByVe} 圈" : "")}）。建议按轮胎寿命切分 Stint，进站同步换 4 条新胎！";
+        }
+        else if (usesVe && maxLapsByVe < maxLapsByFuel)
         {
             level = "ve";
             bottleneckTitle = "⚡ 瓶颈提示：虚拟能量 (VE) 会先耗尽！";
-            bottleneckDetail = $"单箱最多跑 {maxLapsByVe} 圈就会耗尽 VE（油量还能撑 {maxLapsByFuel} 圈）。进站时请以补满/补足 VE 为准，燃油只需同步加到够跑下一段，不必盲目加满油加重车身！";
-        }
-        else if (usesVe && totalFuelPct > totalVePct + 1.0)
-        {
-            level = "fuel";
-            bottleneckTitle = "⛽ 瓶颈提示：燃油会先于 VE 耗尽！";
-            bottleneckDetail = $"单箱油最多撑 {maxLapsByFuel} 圈（VE 可撑 {maxLapsByVe} 圈）。进站请以补足燃油为准，同时适当补足 VE，避免出站后油量告急。";
+            bottleneckDetail = $"满 VE 最多撑 {maxLapsByVe} 圈（满油在 {fuelMultiplier:0.#}x 下可撑 {maxLapsByFuel} 圈{(enableTireWearLimit ? $"，单套胎可撑 {maxLapsByTire} 圈" : "")}）。进站以补足 VE 为准，燃油按需加注减轻车重。";
         }
         else
         {
             level = "fuel";
-            bottleneckTitle = usesVe ? "⚖️ 燃油与 VE 消耗基本同步" : "⛽ 纯燃油续航模式（LMP2 / 无 VE 车型）";
-            bottleneckDetail = usesVe
-                ? $"油量（每圈 {fuelPctPerLap:F2}%）与 VE（每圈 {vePctPerLap:F2}%）几乎同时见底，每段最多跑 {maxLapsPerStint} 圈，进站同步按比例补充即可。"
-                : $"单箱满油约可跑 {maxLapsByFuel} 圈，建议按 {stints} 段平均分配油量进站。";
+            bottleneckTitle = $"⛽ 瓶颈提示：燃油（{fuelMultiplier:0.#}x 倍率）会最先耗尽！";
+            bottleneckDetail = $"在 {fuelMultiplier:0.#}x 油耗倍率下，满油最多跑 {maxLapsByFuel} 圈{(usesVe ? $"（VE 可撑 {maxLapsByVe} 圈）" : "")}{(enableTireWearLimit ? $"，单套胎可撑 {maxLapsByTire} 圈" : "")}。请按下方 Stint 表格准时进站补油。";
         }
+
+        string compareHint = pitStops == 0
+            ? "当前为 0 停直跑方案，起步只需按推荐油量轻车出战。"
+            : enableTireWearLimit
+                ? $"进站策略参考：每换 4 条新胎约多耗 ~18 秒；若当前胎耗允许「两段共用一套胎」系统已自动标为不换胎帮你省时间。"
+                : "当前已关闭轮胎寿命限制，策略仅按燃油与 VE 计算。";
 
         return new FuelVeCalculationResult
         {
@@ -258,6 +407,12 @@ public static class RaceStrategyCatalog
             UsesVe = usesVe,
             PitStopsNeeded = pitStops,
             MaxLapsPerStint = maxLapsPerStint,
+            MaxLapsByFuel = maxLapsByFuel,
+            MaxLapsByVe = maxLapsByVe,
+            MaxLapsByTire = maxLapsByTire,
+            FuelMultiplier = fuelMultiplier,
+            TireMultiplier = tireMultiplier,
+            StartFuelCapPct = (int)Math.Round(startFuelCapPct),
             RecommendedStartFuelPct = startFuelPct,
             RecommendedStartVePct = startVePct,
             RefuelPerStopPct = refuelPerStop,
@@ -265,7 +420,9 @@ public static class RaceStrategyCatalog
             PitWindowHint = pitWindow,
             BottleneckTitle = bottleneckTitle,
             BottleneckDetail = bottleneckDetail,
-            BottleneckLevel = level
+            BottleneckLevel = level,
+            StrategyCompareHint = compareHint,
+            Stints = stintList
         };
     }
 

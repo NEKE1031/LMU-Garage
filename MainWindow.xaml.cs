@@ -36,6 +36,8 @@ public partial class MainWindow : Window
     private readonly CarRangeSyncService _rangeSync;
     private AppConfig _config = new();
     private GarageOverlayWindow? _overlay;
+    private PitStrategyBarWindow? _pitBar;
+    private FuelVeCalculationResult? _lastStrategyPlan;
     private HwndSource? _hwndSource;
 
     private List<SetupFile> _allSetups = new();
@@ -95,6 +97,8 @@ public partial class MainWindow : Window
 
         _overlay?.ShutdownOverlay();
         _overlay = null;
+        _pitBar?.ShutdownBar();
+        _pitBar = null;
         DisposeResultsWatcher();
 
         // Remember window size & maximized state for next launch
@@ -362,12 +366,14 @@ public partial class MainWindow : Window
         ChkPrivacyMode.IsChecked = _config.PrivacyMode;
         ChkMainTopmost.IsChecked = _config.MainWindowTopmost;
         TxtCustomUserName.Text = _config.CustomUserName;
+        TxtCurrentAiStrength.Text = Math.Clamp(_config.CurrentAiStrengthPercent, 70, 120).ToString(CultureInfo.InvariantCulture);
+        ApplyUiFontScale(_config.UiFontScale, persistConfig: false);
         Topmost = _config.MainWindowTopmost;
 
         // Apply saved (or spacious P2-style default) window size, clamped to current screen work area
         var workArea = SystemParameters.WorkArea;
-        double targetW = _config.WindowWidth >= 1120 ? _config.WindowWidth : 1480;
-        double targetH = _config.WindowHeight >= 680 ? _config.WindowHeight : 840;
+        double targetW = _config.WindowWidth >= 960 ? _config.WindowWidth : 1480;
+        double targetH = _config.WindowHeight >= 600 ? _config.WindowHeight : 840;
 
         Width = Math.Min(targetW, workArea.Width * 0.96);
         Height = Math.Min(targetH, workArea.Height * 0.94);
@@ -490,6 +496,10 @@ public partial class MainWindow : Window
             // 4. Long-Term PB Progress Chart
             TabProgressChart.IsChecked = true;
             await SnapMainAsync("04-progress-chart.png");
+
+            // 10. Pace Strength & AI Difficulty Recommendation (v1.3.0)
+            NavPaceAndAi.IsChecked = true;
+            await SnapMainAsync("10-pace-ai.png");
 
             // 5. High-Res Share Card (Privacy Mode ON!)
             if (_allPbs.Count > 0)
@@ -707,10 +717,38 @@ public partial class MainWindow : Window
         PageHome.Visibility = NavHome.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSetup.Visibility = NavSetup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageResults.Visibility = NavResults.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PagePaceAndAi.Visibility = NavPaceAndAi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageStrategy.Visibility = NavStrategy.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBackup.Visibility = NavBackup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private void ApplyUiFontScale(double scale, bool persistConfig)
+    {
+        double clamped = Math.Round(Math.Clamp(scale, 0.85, 1.25), 2);
+        if (RootScaleTransform != null)
+        {
+            RootScaleTransform.ScaleX = clamped;
+            RootScaleTransform.ScaleY = clamped;
+        }
+        if (BtnFontScaleReset != null)
+            BtnFontScaleReset.Content = $"{(int)Math.Round(clamped * 100)}%";
+
+        if (persistConfig)
+        {
+            _config.UiFontScale = clamped;
+            _store.SaveConfig(_config);
+        }
+    }
+
+    private void FontScaleDown_Click(object sender, RoutedEventArgs e)
+        => ApplyUiFontScale((_config.UiFontScale <= 0 ? 1.0 : _config.UiFontScale) - 0.05, persistConfig: true);
+
+    private void FontScaleUp_Click(object sender, RoutedEventArgs e)
+        => ApplyUiFontScale((_config.UiFontScale <= 0 ? 1.0 : _config.UiFontScale) + 0.05, persistConfig: true);
+
+    private void FontScaleReset_Click(object sender, RoutedEventArgs e)
+        => ApplyUiFontScale(1.0, persistConfig: true);
 
     private void GoToSetup_Click(object sender, RoutedEventArgs e) => NavSetup.IsChecked = true;
     private void GoToResults_Click(object sender, RoutedEventArgs e) => NavResults.IsChecked = true;
@@ -1290,6 +1328,189 @@ public partial class MainWindow : Window
             : $"单套调校浏览/编辑模式（当前显示 {shownCount} 项）";
     }
 
+    private static T? FindVisualAncestor<T>(DependencyObject? current) where T : DependencyObject
+    {
+        while (current != null)
+        {
+            if (current is T match)
+                return match;
+
+            current = current is Visual || current is System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+        return null;
+    }
+
+    private void GridSetupCompare_PreviewMouseRightButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var row = FindVisualAncestor<DataGridRow>(e.OriginalSource as DependencyObject);
+        if (row != null)
+        {
+            GridSetupCompare.SelectedItem = row.Item;
+            row.IsSelected = true;
+        }
+    }
+
+    private void GridSetupCompare_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        var row = GridSetupCompare.SelectedItem as SetupComparisonRow;
+        bool hasSetupB = ComboSetupB.SelectedItem is SetupFile;
+
+        if (row == null)
+        {
+            MenuCopyBToA.IsEnabled = false;
+            MenuCopyBToA.Header = "📥 将调校 B 的值应用到调校 A（请先右键某行参数）";
+            MenuRevertRowA.IsEnabled = false;
+            MenuCopyRowSummary.IsEnabled = false;
+        }
+        else
+        {
+            bool canCopyBToA = hasSetupB
+                && row.HasEntryA
+                && row.HasEntryB
+                && !row.IsNonAdjustable
+                && !string.Equals(row.RawValueA, row.RawValueB, StringComparison.OrdinalIgnoreCase);
+
+            MenuCopyBToA.IsEnabled = canCopyBToA;
+            if (!hasSetupB || !row.HasEntryB)
+                MenuCopyBToA.Header = "📥 将调校 B 的值应用到调校 A（未选择调校 B 或无此项）";
+            else if (!row.HasEntryA || row.IsNonAdjustable)
+                MenuCopyBToA.Header = "📥 将调校 B 的值应用到调校 A（该参数不可调）";
+            else if (string.Equals(row.RawValueA, row.RawValueB, StringComparison.OrdinalIgnoreCase))
+                MenuCopyBToA.Header = "📥 将调校 B 的值应用到调校 A（当前已相同）";
+            else
+                MenuCopyBToA.Header = $"📥 抄作业：应用调校 B 的「{row.ParamNameCn}」（→ {row.ValueB}）";
+
+            MenuRevertRowA.IsEnabled = row.IsModified;
+            MenuCopyRowSummary.IsEnabled = true;
+        }
+
+        MenuCopyAllDiffs.IsEnabled = hasSetupB && _activeSetupA != null;
+    }
+
+    private void MenuCopyBToA_Click(object sender, RoutedEventArgs e)
+    {
+        GridSetupCompare.CommitEdit(DataGridEditingUnit.Cell, true);
+        GridSetupCompare.CommitEdit(DataGridEditingUnit.Row, true);
+
+        if (GridSetupCompare.SelectedItem is not SetupComparisonRow row)
+            return;
+
+        if (!row.HasEntryA || !row.HasEntryB || row.IsNonAdjustable)
+            return;
+
+        if (string.Equals(row.RawValueA, row.RawValueB, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        // Check numeric bounds if available (protects against cross-car mismatches)
+        if (double.TryParse(row.RawValueB, NumberStyles.Float, CultureInfo.InvariantCulture, out var numB))
+        {
+            bool outOfRange = (row.MinAllowed.HasValue && numB < row.MinAllowed.Value)
+                || (row.MaxAllowed.HasValue && numB > row.MaxAllowed.Value);
+            if (outOfRange)
+            {
+                var confirm = MessageBox.Show(
+                    $"调校 B 的「{row.ParamNameCn}」档位值为 {row.RawValueB}，超出了调校 A 当前车型的参考范围（{row.RangeHint}）。\n\n仍要强制应用到调校 A 吗？",
+                    "档位超出参考范围",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (confirm != MessageBoxResult.Yes)
+                    return;
+            }
+        }
+
+        row.RawValueA = row.RawValueB;
+        UpdateUnsavedUiState();
+        UpdateDiffSummaryText();
+    }
+
+    private void MenuRevertRowA_Click(object sender, RoutedEventArgs e)
+    {
+        GridSetupCompare.CommitEdit(DataGridEditingUnit.Cell, true);
+        GridSetupCompare.CommitEdit(DataGridEditingUnit.Row, true);
+
+        if (GridSetupCompare.SelectedItem is not SetupComparisonRow row || !row.IsModified)
+            return;
+
+        row.RawValueA = row.OriginalRawValueA;
+        UpdateUnsavedUiState();
+        UpdateDiffSummaryText();
+    }
+
+    private void MenuCopyRowSummary_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridSetupCompare.SelectedItem is not SetupComparisonRow row)
+            return;
+
+        var text = ComboSetupB.SelectedItem != null
+            ? $"[{row.SectionCn}] {row.ParamNameCn}：调校A = {row.ValueA}（档位 {row.RawValueA}） | 调校B = {row.ValueB}（档位 {row.RawValueB}）"
+            : $"[{row.SectionCn}] {row.ParamNameCn}：{row.ValueA}（档位 {row.RawValueA}）";
+
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"复制失败：{ex.Message}", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void CopySetupDiffSummary_Click(object sender, RoutedEventArgs e)
+    {
+        var setupA = ComboSetupA.SelectedItem as SetupFile;
+        var setupB = ComboSetupB.SelectedItem as SetupFile;
+        if (setupA == null || setupB == null)
+        {
+            MessageBox.Show("请先在上方同时选择「调校 A」和「调校 B」，再复制差异摘要。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        bool hideNonAdj = ChkHideNonAdj.IsChecked == true;
+        var diffs = _currentComparisonRows
+            .Where(r => r.IsDifferent && (!hideNonAdj || !r.IsNonAdjustable))
+            .ToList();
+
+        if (diffs.Count == 0)
+        {
+            MessageBox.Show("当前两套调校没有发现可调参数差异。", "无差异", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("🔧 LMU 调校差异摘要");
+        sb.AppendLine($"调校 A：{setupA.DisplayTitle}（{setupA.FriendlyCarName}）");
+        sb.AppendLine($"调校 B：{setupB.DisplayTitle}（{setupB.FriendlyCarName}）");
+        sb.AppendLine($"共 {diffs.Count} 处差异：");
+
+        foreach (var group in diffs.GroupBy(r => r.SectionCn))
+        {
+            sb.AppendLine();
+            sb.AppendLine($"【{group.Key}】");
+            foreach (var r in group)
+            {
+                var valA = string.IsNullOrWhiteSpace(r.ValueA) ? r.RawValueA : r.ValueA;
+                var valB = string.IsNullOrWhiteSpace(r.ValueB) ? r.RawValueB : r.ValueB;
+                sb.AppendLine($"• {r.ParamNameCn}：A = {valA}  →  B = {valB}");
+            }
+        }
+
+        try
+        {
+            Clipboard.SetText(sb.ToString().TrimEnd());
+            MessageBox.Show(
+                $"已将 {diffs.Count} 处调校差异摘要复制到剪贴板！\n可直接去 QQ / 微信 / Discord 按 Ctrl+V 粘贴分享。",
+                "复制成功",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"复制到剪贴板失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private bool TrySaveCurrentSetupEdits(bool showSuccessDialog)
     {
         GridSetupCompare.CommitEdit(DataGridEditingUnit.Cell, true);
@@ -1665,6 +1886,7 @@ public partial class MainWindow : Window
             : "暂未读取到包含有效圈速的记录（无有效成绩的场次已自动归档到右侧「无成绩归档」中）";
 
         LoadProgressFilters();
+        RefreshPaceAndAiAnalysis();
     }
 
     private void UpdateDriverNameDisplay()
@@ -1702,6 +1924,81 @@ public partial class MainWindow : Window
 
         if (TabProgressChart.IsChecked == true)
             Dispatcher.BeginInvoke(DrawProgressChart);
+    }
+
+    private void CurrentAiStrength_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_isInitializing || !IsLoaded) return;
+        if (int.TryParse(TxtCurrentAiStrength.Text?.Trim(), out int val) && val is >= 70 and <= 120)
+        {
+            _config.CurrentAiStrengthPercent = val;
+            _store.SaveConfig(_config);
+            RefreshPaceAndAiAnalysis();
+        }
+    }
+
+    private void GridAiSessions_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit)
+            return;
+
+        if (e.Row.Item is not SessionAiDifficultyRow row)
+            return;
+
+        var tb = FindVisualChild<TextBox>(e.EditingElement);
+        string raw = (tb?.Text ?? row.UsedAiStrengthInput ?? string.Empty).Trim().TrimEnd('%').Trim();
+
+        _config.SessionAiStrengthOverrides ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        if (string.IsNullOrEmpty(raw))
+        {
+            _config.SessionAiStrengthOverrides.Remove(row.SessionKey);
+        }
+        else if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int val) && val is >= 70 and <= 120)
+        {
+            _config.SessionAiStrengthOverrides[row.SessionKey] = val;
+        }
+        else
+        {
+            MessageBox.Show("请输入 70 ~ 120 之间的整数 AI 强度百分比（留空则恢复使用默认 AI 强度）。", "格式提醒", MessageBoxButton.OK, MessageBoxImage.Warning);
+            e.Cancel = true;
+            return;
+        }
+
+        _store.SaveConfig(_config);
+        Dispatcher.BeginInvoke(RefreshPaceAndAiAnalysis);
+    }
+
+    private void ResetManualAiOverrides_Click(object sender, RoutedEventArgs e)
+    {
+        if (_config.SessionAiStrengthOverrides == null || _config.SessionAiStrengthOverrides.Count == 0)
+            return;
+
+        _config.SessionAiStrengthOverrides.Clear();
+        _store.SaveConfig(_config);
+        RefreshPaceAndAiAnalysis();
+    }
+
+    private void RefreshPaceAndAiAnalysis()
+    {
+        int currentAi = Math.Clamp(_config.CurrentAiStrengthPercent, 70, 120);
+        var summary = PaceAndAiAnalyzer.Analyze(_allPbs, _validSessions, currentAi, _config.SessionAiStrengthOverrides);
+
+        TxtPaceOverallTier.Text = summary.OverallTierLabel;
+        TxtPaceOverallTier.Foreground = (SolidColorBrush)new BrushConverter().ConvertFromString(summary.OverallTierColorHex)!;
+        TxtPaceAvgPercent.Text = summary.AveragePacePercent.HasValue ? $"{summary.AveragePacePercent.Value:F2}%" : "--%";
+        TxtPaceOverallComment.Text = summary.OverallPaceComment;
+
+        TxtAiOverallRec.Text = summary.RecommendedAiOverall.HasValue
+            ? $"建议 {summary.RecommendedAiOverall.Value}%"
+            : "暂无单机对比";
+        TxtAiOverallAdvice.Text = summary.OverallAiAdvice;
+
+        GridTrackPaceRatings.ItemsSource = summary.TrackRatings;
+        GridAiSessions.ItemsSource = summary.AiSessions;
+
+        if (BtnResetManualAiOverrides != null)
+            BtnResetManualAiOverrides.IsEnabled = _config.SessionAiStrengthOverrides?.Count > 0;
     }
 
     private void MoveEmptyResultsToArchiveFolder_Click(object sender, RoutedEventArgs e)
@@ -2509,6 +2806,8 @@ public partial class MainWindow : Window
         TxtFuelLapTime.Text = RaceSessionResult.FormatLapTime(profile.AvgLapSeconds);
         TxtFuelPerLap.Text = profile.FuelPctPerLap.ToString("F2", CultureInfo.InvariantCulture);
         TxtVePerLap.Text = profile.VePctPerLap.ToString("F2", CultureInfo.InvariantCulture);
+        TxtTireLifeAt1x.Text = profile.DefaultTireLifeAt1x.ToString("F0", CultureInfo.InvariantCulture);
+        TxtFuelProfileHint.Text = $"已载入 {profile.TrackName} · {profile.CarName} 实测数据（样本 {profile.SampleLaps} 圈）{profile.SourceMultiplierNote}";
     }
 
     private void FuelPresetMinutes_Click(object sender, RoutedEventArgs e)
@@ -2520,6 +2819,22 @@ public partial class MainWindow : Window
             TxtFuelDurationMin.Text = mins;
             _suppressFuelInputChange = false;
             RecalculateFuelAndVe();
+        }
+    }
+
+    private void FuelMultPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string mult)
+        {
+            TxtFuelMultiplier.Text = mult;
+        }
+    }
+
+    private void TireMultPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string mult)
+        {
+            TxtTireMultiplier.Text = mult;
         }
     }
 
@@ -2545,13 +2860,29 @@ public partial class MainWindow : Window
         int safetyLaps = Math.Max(0, (int)Math.Round(TryParseFlexibleDouble(TxtFuelSafetyLaps.Text, 1)));
         bool formation = ChkFuelFormationLap.IsChecked == true;
 
+        double fuelMult = Math.Clamp(TryParseFlexibleDouble(TxtFuelMultiplier.Text, 1.0), 0.5, 10.0);
+        double tireMult = Math.Clamp(TryParseFlexibleDouble(TxtTireMultiplier.Text, 1.0), 0.5, 10.0);
+        double startFuelCap = Math.Clamp(TryParseFlexibleDouble(TxtStartFuelCap.Text, 100.0), 20.0, 100.0);
+        double tireLife1x = Math.Clamp(TryParseFlexibleDouble(TxtTireLifeAt1x.Text, 34.0), 5.0, 120.0);
+        bool enableTireLimit = ChkEnableTireLimit.IsChecked == true;
+
         var res = RaceStrategyCatalog.CalculateFuelAndVe(
-            lapSec, fuelPerLap, vePerLap, byTime, durationMin, fixedLaps, safetyLaps, formation);
+            lapSec, fuelPerLap, vePerLap, byTime, durationMin, fixedLaps, safetyLaps, formation,
+            fuelMult, tireMult, startFuelCap, tireLife1x, enableTireLimit);
+
+        _lastStrategyPlan = res;
+        _pitBar?.UpdateStrategyPlan(res);
 
         FuelBottleneckTitle.Text = res.BottleneckTitle;
         FuelBottleneckDetail.Text = res.BottleneckDetail;
 
-        if (res.BottleneckLevel == "ve")
+        if (res.BottleneckLevel == "tire")
+        {
+            FuelBottleneckBorder.Background = new SolidColorBrush(Color.FromRgb(54, 20, 32));
+            FuelBottleneckBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(225, 29, 72));
+            FuelBottleneckTitle.Foreground = new SolidColorBrush(Color.FromRgb(253, 164, 175));
+        }
+        else if (res.BottleneckLevel == "ve")
         {
             FuelBottleneckBorder.Background = new SolidColorBrush(Color.FromRgb(42, 23, 52));
             FuelBottleneckBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(168, 85, 247));
@@ -2571,22 +2902,50 @@ public partial class MainWindow : Window
         }
 
         FuelResStartFuel.Text = $"{res.RecommendedStartFuelPct}%";
-        FuelResTotalFuelSub.Text = $"全程总需燃油：{res.TotalFuelRequiredPct:F1}%";
+        FuelResTotalFuelSub.Text = $"全程总需燃油：{res.TotalFuelRequiredPct:F1}%（油 {res.FuelMultiplier:0.#}x）";
 
         FuelResStartVe.Text = res.UsesVe ? $"{res.RecommendedStartVePct}%" : "无 VE";
         FuelResTotalVeSub.Text = res.UsesVe ? $"全程总需 VE：{res.TotalVeRequiredPct:F1}%" : "当前车型不受 VE 限制";
 
         FuelResTotalLaps.Text = $"{res.TotalLapsWithSafety} 圈";
-        FuelResMaxStintSub.Text = $"单箱极限约 {res.MaxLapsPerStint} 圈（正赛基准 {res.BaseRaceLaps} 圈）";
+        FuelResMaxStintSub.Text = $"单段极限约 {res.MaxLapsPerStint} 圈（正赛基准 {res.BaseRaceLaps} 圈）";
 
         FuelResPitStops.Text = $"{res.PitStopsNeeded} 次";
         FuelResRefillSub.Text = res.PitStopsNeeded > 0
             ? (res.UsesVe
-                ? $"每次进站补：油 +{res.RefuelPerStopPct}% · VE +{res.VeRefillPerStopPct}%"
-                : $"每次进站补：油 +{res.RefuelPerStopPct}%")
+                ? $"均次进站补：油 +{res.RefuelPerStopPct}% · VE +{res.VeRefillPerStopPct}%"
+                : $"均次进站补：油 +{res.RefuelPerStopPct}%")
             : "全程免进站";
 
         FuelResPitDetailText.Text = res.PitWindowHint;
+        GridStintPlans.ItemsSource = res.Stints;
+        FuelResCompareHintText.Text = res.StrategyCompareHint;
+    }
+
+    private void TogglePitStrategyBar_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pitBar == null)
+        {
+            _pitBar = new PitStrategyBarWindow(_config, () => _store.SaveConfig(_config));
+            _pitBar.IsVisibleChanged += (_, _) =>
+            {
+                bool visible = _pitBar.IsVisible;
+                if (BtnTogglePitBar != null)
+                    BtnTogglePitBar.Content = visible ? "📡 隐藏赛中进站提醒浮条" : "📡 开启赛中进站提醒浮条";
+                if (BtnSidebarTogglePitBar != null)
+                    BtnSidebarTogglePitBar.Content = visible ? "📡 关闭进站浮条" : "📡 进站提醒浮条";
+            };
+        }
+
+        if (_pitBar.IsVisible)
+        {
+            _pitBar.HideBar();
+        }
+        else
+        {
+            _pitBar.UpdateStrategyPlan(_lastStrategyPlan);
+            _pitBar.ShowBar();
+        }
     }
 
     private void CopyFuelSummary_Click(object sender, RoutedEventArgs e)
@@ -2598,7 +2957,12 @@ public partial class MainWindow : Window
             ? $"{TxtFuelDurationMin.Text.Trim()} 分钟正赛"
             : $"{TxtFuelFixedLaps.Text.Trim()} 圈正赛";
 
-        var summary = $"[LMU 油量/VE 策略] {comboLabel} · {raceLabel}｜起步油量 {FuelResStartFuel.Text} / VE {FuelResStartVe.Text}｜预计 {FuelResTotalLaps.Text}｜{FuelResPitDetailText.Text}";
+        var multLabel = $"油 {TxtFuelMultiplier.Text.Trim()}x / 胎 {TxtTireMultiplier.Text.Trim()}x";
+        var stintLines = _lastStrategyPlan != null && _lastStrategyPlan.Stints.Count > 0
+            ? "\n" + string.Join("\n", _lastStrategyPlan.Stints.Select(s => $"  • {s.StintTitle} ({s.LapRangeText} · {s.PitLapText}): {s.ActionSummary}"))
+            : string.Empty;
+
+        var summary = $"[LMU 耐力赛策略] {comboLabel} · {raceLabel}（{multLabel}）｜起步油量 {FuelResStartFuel.Text} / VE {FuelResStartVe.Text}｜预计 {FuelResTotalLaps.Text}｜{FuelResPitDetailText.Text}{stintLines}";
         try
         {
             Clipboard.SetText(summary);

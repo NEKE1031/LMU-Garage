@@ -121,6 +121,9 @@ public static class ResultsParser
                              ?? raceResults.Element("TrackCourse")?.Value.Trim()
                              ?? "未知赛道";
             var trackEvent = raceResults.Element("TrackEvent")?.Value.Trim() ?? string.Empty;
+            bool isDedicated = string.Equals(raceResults.Element("Dedicated")?.Value.Trim(), "1", StringComparison.Ordinal);
+            double fuelMult = Math.Max(1.0, TryParseDouble(raceResults.Element("FuelMult")?.Value) ?? 1.0);
+            double tireMult = Math.Max(1.0, TryParseDouble(raceResults.Element("TireMult")?.Value) ?? 1.0);
 
             var timeString = sessionElem.Element("TimeString")?.Value.Trim()
                              ?? raceResults.Element("TimeString")?.Value.Trim();
@@ -249,6 +252,7 @@ public static class ResultsParser
             double? benchS2 = null;
             double? benchS3 = null;
             bool benchIsPlayer = false;
+            var sameClassOpponentBests = new List<double>();
 
             foreach (var drv in sameClassDrivers)
             {
@@ -282,6 +286,9 @@ public static class ResultsParser
                         drvBest = fallbackBest;
                 }
 
+                if (drvBest.HasValue && !isDrvPlayer)
+                    sameClassOpponentBests.Add(drvBest.Value);
+
                 if (drvBest.HasValue && (!benchLapTime.HasValue || drvBest.Value < benchLapTime.Value))
                 {
                     benchLapTime = drvBest.Value;
@@ -294,6 +301,20 @@ public static class ResultsParser
                                ?? string.Empty;
                     benchIsPlayer = isDrvPlayer;
                 }
+            }
+
+            sameClassOpponentBests.Sort();
+            double? aiBest = sameClassOpponentBests.Count > 0 ? sameClassOpponentBests[0] : null;
+            double? aiTop3Avg = sameClassOpponentBests.Count > 0
+                ? sameClassOpponentBests.Take(Math.Min(3, sameClassOpponentBests.Count)).Average()
+                : null;
+            double? aiMedian = null;
+            if (sameClassOpponentBests.Count > 0)
+            {
+                int mid = sameClassOpponentBests.Count / 2;
+                aiMedian = sameClassOpponentBests.Count % 2 == 1
+                    ? sameClassOpponentBests[mid]
+                    : (sameClassOpponentBests[mid - 1] + sameClassOpponentBests[mid]) / 2.0;
             }
 
             return new RaceSessionResult
@@ -321,7 +342,14 @@ public static class ResultsParser
                 AvgFuelUsedPercentPerLap = avgFuelPct,
                 AvgVeUsedPercentPerLap = avgVePct,
                 IncidentCount = incidentCount,
+                IsDedicatedServer = isDedicated,
+                FuelMultiplier = fuelMult,
+                TireMultiplier = tireMult,
                 Laps = laps,
+                SameClassAiCount = sameClassOpponentBests.Count,
+                SameClassAiBestLapSeconds = aiBest,
+                SameClassAiTop3AvgSeconds = aiTop3Avg,
+                SameClassAiMedianLapSeconds = aiMedian,
                 ClassDriverCount = sameClassDrivers.Count,
                 IsPlayerClassFastest = benchIsPlayer,
                 ClassBenchmarkDriverName = benchDriver,

@@ -18,6 +18,13 @@ public sealed class AppConfig
     public uint OverlayHotkeyModifiers { get; set; } = 0x0001; // MOD_ALT
     public uint OverlayHotkeyKey { get; set; } = 0x47; // VK_G
     public double ResultsSplitRatio { get; set; } = 0.28;
+    public int CurrentAiStrengthPercent { get; set; } = 95;
+    public double UiFontScale { get; set; } = 1.0;
+    public Dictionary<string, int> SessionAiStrengthOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public double PitBarLeft { get; set; } = -1;
+    public double PitBarTop { get; set; } = -1;
+    public double PitBarOpacity { get; set; } = 0.92;
+    public bool PitBarSoundEnabled { get; set; } = true;
     public string LastSetupAPath { get; set; } = string.Empty;
     public string LastSetupBPath { get; set; } = string.Empty;
     public Dictionary<string, SetupAnnotation> SetupAnnotations { get; set; } = new(StringComparer.OrdinalIgnoreCase);

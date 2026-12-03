@@ -7,13 +7,18 @@
         Foreground="{StaticResource TextPrimaryBrush}"
         FontFamily="Microsoft YaHei UI, Segoe UI"
         Height="840" Width="1480"
-        MinHeight="680" MinWidth="1120"
+        MinHeight="600" MinWidth="960"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal"
         WindowStartupLocation="CenterScreen"
         PreviewKeyDown="Window_PreviewKeyDown">
 
-    <Grid Background="{StaticResource BgDeepBrush}">
+    <Grid x:Name="RootLayoutGrid" Background="{StaticResource BgDeepBrush}">
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="RootScaleTransform" ScaleX="1" ScaleY="1"/>
+        </Grid.LayoutTransform>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="228"/>
+            <ColumnDefinition Width="236"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -32,31 +37,46 @@
                 </StackPanel>
 
                 <!-- Bottom Status Box -->
-                <Border DockPanel.Dock="Bottom" Style="{StaticResource CardStyle}" Padding="12" Margin="0,12,0,0">
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource CardStyle}" Padding="11" Margin="0,10,0,0">
                     <StackPanel>
-                        <Button x:Name="BtnToggleOverlay" Content="✨ 悬浮说明窗 (Alt+G)" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10" Click="ToggleOverlay_Click"
+                        <Button x:Name="BtnToggleOverlay" Content="✨ 悬浮说明窗 (Alt+G)" Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="10,7" FontSize="12.5" Margin="0,0,0,7" Click="ToggleOverlay_Click"
                                 ToolTip="浮在游戏调校界面最前方的迷你说明窗，按 Alt + G 可随时一键呼出/隐藏"/>
-                        <CheckBox x:Name="ChkMainTopmost" Content="📌 主窗口置顶" Margin="0,0,0,10" FontSize="12"
+                        <Button x:Name="BtnSidebarTogglePitBar" Content="📡 进站提醒浮条" Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="10,7" FontSize="12.5" Margin="0,0,0,8" Click="TogglePitStrategyBar_Click"
+                                ToolTip="弹出极简迷你进站提醒浮条（需游戏无边框窗口），实时倒数距进站圈数并在进站前高亮提醒"/>
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock Text="字号" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <UniformGrid Columns="3">
+                                <Button x:Name="BtnFontScaleDown" Content="A-" Style="{StaticResource SecondaryButtonStyle}" Padding="4,3" FontSize="11.5" Margin="0,0,4,0" Click="FontScaleDown_Click" ToolTip="缩小界面字号（85% ~ 125%）"/>
+                                <Button x:Name="BtnFontScaleReset" Content="100%" Style="{StaticResource SecondaryButtonStyle}" Padding="4,3" FontSize="11.5" Margin="0,0,4,0" Click="FontScaleReset_Click" ToolTip="点击恢复默认 100% 字号"/>
+                                <Button x:Name="BtnFontScaleUp" Content="A+" Style="{StaticResource SecondaryButtonStyle}" Padding="4,3" FontSize="11.5" Click="FontScaleUp_Click" ToolTip="放大界面字号（85% ~ 125%）"/>
+                            </UniformGrid>
+                        </DockPanel>
+                        <CheckBox x:Name="ChkMainTopmost" Content="📌 主窗口置顶" Margin="0,0,0,8" FontSize="12"
                                   Checked="ChkMainTopmost_Changed" Unchecked="ChkMainTopmost_Changed"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource AccentGreenBrush}" Margin="0,0,7,0"/>
-                            <TextBlock x:Name="StatusTitleText" Text="正在检测游戏..." FontSize="12.5" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock x:Name="StatusTitleText" Text="正在检测游戏..." FontSize="12.5" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <TextBlock x:Name="StatusSubText" Text="" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="16" Margin="0,5,0,10"/>
-                        <Button x:Name="BtnRefreshAll" Content="🔄 刷新全部数据 (F5)" Style="{StaticResource SecondaryButtonStyle}" Click="RefreshAll_Click"
+                        <TextBlock x:Name="StatusSubText" Text="" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="16" Margin="0,4,0,8"/>
+                        <Button x:Name="BtnRefreshAll" Content="🔄 刷新全部数据 (F5)" Style="{StaticResource SecondaryButtonStyle}" Padding="10,6" FontSize="12.5" Click="RefreshAll_Click"
                                 ToolTip="重新扫描本地调校、成绩与备份数据（快捷键 F5）"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Navigation Menu -->
-                <StackPanel>
-                    <RadioButton x:Name="NavHome" Content="🏠  首页概览" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavSetup" Content="🔧  调校找不同" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavResults" Content="🏁  个人成绩单" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavStrategy" Content="⛽  赛前策略与诊断" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavBackup" Content="🛡️  设置保险箱" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavSettings" Content="⚙️  路径与说明" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
-                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <RadioButton x:Name="NavHome" Content="🏠  首页概览" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavSetup" Content="🔧  调校找不同" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavResults" Content="🏁  个人成绩单" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavPaceAndAi" Content="🎯  实力与 AI 难度" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavStrategy" Content="⛽  赛前策略与诊断" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavBackup" Content="🛡️  设置保险箱" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavSettings" Content="⚙️  路径与说明" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
@@ -93,7 +113,7 @@
                                         <TextBlock x:Name="HomeWelcomeUserText" Text="LMU 车手" FontSize="24" FontWeight="Bold" Foreground="#FBBF24" Margin="2,0,0,0"
                                                    Cursor="Hand" MouseLeftButtonUp="GoToSettings_Click" ToolTip="点击可自定义你的专属车手称呼"/>
                                         <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="v1.2.5" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                            <TextBlock Text="v1.3.0" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="专为 Le Mans Ultimate 中文玩家打造的轻量赛前 / 赛后工具箱：调校对比与编辑、油量/VE 策略计算与手感听诊、个人 PB 成绩单与分享卡片、设置防丢保险箱及游戏内悬浮说明。"
@@ -218,10 +238,11 @@
                 <!-- Header + Responsive Wrapping Toolbar (#4) -->
                 <StackPanel Grid.Row="0" Margin="0,0,0,10">
                     <TextBlock Text="调校对比与编辑（中文）" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
-                    <TextBlock Text="并排对比两套调校，双击「修改调校A档位」可直接编辑（Ctrl+S 快捷保存）；支持把外部 .svm 拖进来一键导入车库" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,10"/>
+                    <TextBlock Text="并排对比两套调校，双击「修改调校A档位」可直接编辑（Ctrl+S 快捷保存），右键某行可一键抄调校 B 作业；支持把外部 .svm 拖进来一键导入车库" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,10"/>
                     <WrapPanel Orientation="Horizontal">
                         <Button x:Name="BtnSaveSetup" Content="💾 保存调校 A (Ctrl+S)" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" IsEnabled="False" Click="SaveSetupEdits_Click"/>
                         <Button x:Name="BtnSaveAsSetup" Content="📄 另存为" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="SaveAsSetupEdits_Click"/>
+                        <Button x:Name="BtnCopyDiffSummary" Content="📋 复制差异摘要" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="CopySetupDiffSummary_Click" ToolTip="将调校 A 与调校 B 的所有可调参数差异汇总复制到剪贴板，方便发群讨论或分享给队友"/>
                         <Button x:Name="BtnSyncCarRanges" Content="🎮 同步本车档位表" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="SyncCarRanges_Click" ToolTip="开着 LMU 进入车库界面时点此按钮，抓取并永久缓存当前车型的精确可选档位表"/>
                         <Button Content="📥 导入到车库" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="ImportToGarage_Click" ToolTip="将别人发来的 .svm 调校一键归类放入游戏对应赛道目录（也支持直接把 .svm 拖进此页面）"/>
                         <Button Content="📂 定位当前文件" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="RevealSetupAInExplorer_Click" ToolTip="在资源管理器中直接选中调校 A 的 .svm 文件，方便拖拽发给车友"/>
@@ -296,7 +317,18 @@
                 <Border Grid.Row="4" Style="{StaticResource TableContainerStyle}">
                     <DataGrid x:Name="GridSetupCompare" IsReadOnly="False" RowHeight="NaN" MinRowHeight="38"
                               BeginningEdit="GridSetupCompare_BeginningEdit"
-                              CellEditEnding="GridSetupCompare_CellEditEnding">
+                              CellEditEnding="GridSetupCompare_CellEditEnding"
+                              PreviewMouseRightButtonDown="GridSetupCompare_PreviewMouseRightButtonDown"
+                              ContextMenuOpening="GridSetupCompare_ContextMenuOpening">
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem x:Name="MenuCopyBToA" Header="📥 将调校 B 的值应用到调校 A（抄此项作业）" Click="MenuCopyBToA_Click"/>
+                            <MenuItem x:Name="MenuRevertRowA" Header="↩ 恢复此项为调校 A 原值" Click="MenuRevertRowA_Click"/>
+                            <Separator Background="#2B354C" Margin="4,3"/>
+                            <MenuItem x:Name="MenuCopyRowSummary" Header="📋 复制本行对比内容" Click="MenuCopyRowSummary_Click"/>
+                            <MenuItem x:Name="MenuCopyAllDiffs" Header="📋 复制全部差异摘要" Click="CopySetupDiffSummary_Click"/>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
                             <Setter Property="Background" Value="{StaticResource BgCardBrush}"/>
@@ -503,14 +535,14 @@
 
                 <!-- Sub-tab Switcher + Share Card Button -->
                 <DockPanel Grid.Row="2" Margin="0,0,0,10">
-                    <Button x:Name="BtnGenerateShareCard" DockPanel.Dock="Right" Content="📸 生成战绩分享卡片" Style="{StaticResource PrimaryButtonStyle}" Click="GenerateShareCard_Click"
+                    <Button x:Name="BtnGenerateShareCard" DockPanel.Dock="Right" Content="📸 生成战绩分享卡片" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" VerticalAlignment="Top" Click="GenerateShareCard_Click"
                             ToolTip="将当前选中的 PB 或比赛场次生成高清赛车风图片，并自动复制到剪贴板方便发群"/>
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="TabPbList" Content="🏆 各赛道最快圈 (PB 榜)" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="ResultsTab_Checked" Margin="0,0,8,0"/>
-                        <RadioButton x:Name="TabSessionHistory" Content="📋 有效场次与单圈明细" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked" Margin="0,0,8,0"/>
-                        <RadioButton x:Name="TabProgressChart" Content="📈 长期进步曲线" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked" Margin="0,0,8,0"/>
-                        <RadioButton x:Name="TabArchivedSessions" Content="📦 无成绩归档 (0)" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked"/>
-                    </StackPanel>
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton x:Name="TabPbList" Content="🏆 各赛道最快圈 (PB 榜)" Style="{StaticResource NavButtonStyle}" IsChecked="True" Checked="ResultsTab_Checked" Margin="0,0,8,4"/>
+                        <RadioButton x:Name="TabSessionHistory" Content="📋 有效场次与单圈明细" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked" Margin="0,0,8,4"/>
+                        <RadioButton x:Name="TabProgressChart" Content="📈 长期进步曲线" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked" Margin="0,0,8,4"/>
+                        <RadioButton x:Name="TabArchivedSessions" Content="📦 无成绩归档 (0)" Style="{StaticResource NavButtonStyle}" Checked="ResultsTab_Checked" Margin="0,0,0,4"/>
+                    </WrapPanel>
                 </DockPanel>
 
                 <!-- PB List Grid -->
@@ -816,6 +848,138 @@
                 </DockPanel>
             </Grid>
 
+            <!-- ==================== PAGE 2.5: PACE STRENGTH & AI DIFFICULTY (v1.3.0) ==================== -->
+            <Grid x:Name="PagePaceAndAi" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="1.15*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="🎯 圈速实力分析 &amp; 单机 AI 难度推荐" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                    <TextBlock Text="对照 100% 标杆评估各赛道与组别段位；在下方表格双击「本场 AI %」可手动填入那一场实际设置的 AI 强度，实时反推最匹配的难度"
+                               FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,0"/>
+                </StackPanel>
+
+                <!-- Top Summary Cards: Overall Pace Tier + AI Strength Recommendation -->
+                <Grid Grid.Row="1" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock x:Name="TxtPaceAvgPercent" DockPanel.Dock="Right" Text="--%" FontSize="22" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="🏆 综合圈速实力段位（对照 100% 标杆）" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="TxtPaceOverallTier" Text="暂无数据" FontSize="19" FontWeight="Bold" Foreground="#FBBF24" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock x:Name="TxtPaceOverallComment" Text="跑出有效圈速后，系统将自动评估你在各赛道与组别的综合圈速实力。"
+                                       FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="18"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="14">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                    <TextBlock Text="默认 AI 强度:" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox x:Name="TxtCurrentAiStrength" Width="56" Text="95" TextAlignment="Center" FontWeight="Bold"
+                                             TextChanged="CurrentAiStrength_Changed" ToolTip="未单独手填的场次将按此默认 AI 强度（70~120）计算；你也可以在下方表格逐场双击修改"/>
+                                    <TextBlock Text="%" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="🤖 单机 AI 难度智能推荐" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="TxtAiOverallRec" Text="暂无单机对比" FontSize="19" FontWeight="Bold" Foreground="#34D399" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock x:Name="TxtAiOverallAdvice" Text="暂无单机 AI 同场记录（需在单机模式下与同组别 AI 跑出有效圈）。"
+                                       FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="18"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Track x Class Pace Rating Grid -->
+                <Border Grid.Row="2" Style="{StaticResource TableContainerStyle}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="📊 各赛道 × 组别实力评级（越接近 100% 越快）" FontSize="13" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" Margin="12,9,12,6"/>
+                        <DataGrid x:Name="GridTrackPaceRatings">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="130" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" MinWidth="160" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="组别" Binding="{Binding CarClassLabel}" Width="Auto" MinWidth="76" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="我的 PB" Binding="{Binding PlayerPbText}" Width="Auto" MinWidth="84" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="100% 标杆" Binding="{Binding ReferenceText}" Width="Auto" MinWidth="86" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="差距" Binding="{Binding DeltaText}" Width="Auto" MinWidth="74" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="实力 %" Binding="{Binding PacePercentText}" Width="Auto" MinWidth="74" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTemplateColumn Header="实力段位" Width="Auto" MinWidth="128">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding TierLabel}" FontWeight="Bold" Foreground="{Binding TierColorHex}" TextWrapping="Wrap" VerticalAlignment="Center" Padding="0,4"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Offline AI Difficulty Per-Session Grid -->
+                <Border Grid.Row="4" Style="{StaticResource TableContainerStyle}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="12,8,12,6">
+                            <Button x:Name="BtnResetManualAiOverrides" DockPanel.Dock="Right" Content="↩ 清空单场手填" Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="9,4" FontSize="11.5" Click="ResetManualAiOverrides_Click"
+                                    ToolTip="清除所有单场手动填入的 AI 强度，全部恢复使用上方默认 AI 强度"/>
+                            <TextBlock Text="🤖 单机同组别 AI 圈速对比与难度建议（双击「本场 AI %」可填入当时设置的难度）" FontSize="13" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        </DockPanel>
+                        <DataGrid x:Name="GridAiSessions" IsReadOnly="False" CellEditEnding="GridAiSessions_CellEditEnding">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="时间" Binding="{Binding SessionTimeText}" Width="Auto" MinWidth="118" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="115" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="组别" Binding="{Binding CarClassLabel}" Width="Auto" MinWidth="68" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTemplateColumn Header="本场 AI %" Width="Auto" MinWidth="88" IsReadOnly="False">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding UsedAiStrengthDisplay}" FontWeight="Bold" Foreground="{Binding UsedAiStrengthColorHex}"
+                                                       VerticalAlignment="Center" Padding="0,4"
+                                                       ToolTip="双击输入那一场在 LMU 里实际设置的 AI 强度（70~120），留空可恢复默认"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <TextBox x:Name="EditSessionAiTextBox"
+                                                     Text="{Binding UsedAiStrengthInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     Padding="6,3" TextAlignment="Center" Loaded="EditRawTextBox_Loaded"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="我的最快" Binding="{Binding PlayerBestText}" Width="Auto" MinWidth="80" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="AI 前3均速" Binding="{Binding AiTop3Text}" Width="Auto" MinWidth="82" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="AI 中位" Binding="{Binding AiMedianText}" Width="Auto" MinWidth="80" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="vs 中位AI" Binding="{Binding GapText}" Width="Auto" MinWidth="78" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="推荐 AI" Binding="{Binding RecommendedText}" Width="Auto" MinWidth="96" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTemplateColumn Header="调整建议" Width="*" MinWidth="170" IsReadOnly="True">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding AdviceText}" FontWeight="SemiBold" Foreground="{Binding AdviceColorHex}" TextWrapping="Wrap" VerticalAlignment="Center" Padding="0,4"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
             <!-- ==================== PAGE 5: PRE-RACE STRATEGY & DIAGNOSIS (#1, #3, #7) ==================== -->
             <Grid x:Name="PageStrategy" Visibility="Collapsed">
                 <Grid.RowDefinitions>
@@ -918,6 +1082,59 @@
 
                                 <CheckBox x:Name="ChkFuelFormationLap" Content="包含暖胎/编队圈（自动多留 ~0.55 圈油量与 0.35 圈 VE）"
                                           IsChecked="True" FontSize="12" Margin="0,4,0,0" Checked="FuelInput_Changed" Unchecked="FuelInput_Changed"/>
+
+                                <Border Height="1" Background="#252E42" Margin="0,12,0,12"/>
+
+                                <TextBlock Text="3. 倍率、载油上限与轮胎寿命模拟" FontSize="14" FontWeight="Bold" Foreground="White" Margin="0,0,0,8"/>
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="燃油倍率 (Fuel Mult)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                                                <Button Content="1x" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" Margin="0,0,4,0" Tag="1" Click="FuelMultPreset_Click"/>
+                                                <Button Content="2x" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" Margin="0,0,4,0" Tag="2" Click="FuelMultPreset_Click"/>
+                                                <Button Content="3x" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" Tag="3" Click="FuelMultPreset_Click"/>
+                                            </StackPanel>
+                                            <TextBox x:Name="TxtFuelMultiplier" Text="1" TextChanged="FuelInput_Changed"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="胎耗倍率 (Tire Mult)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                                                <Button Content="1x" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" Margin="0,0,4,0" Tag="1" Click="TireMultPreset_Click"/>
+                                                <Button Content="2x" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" Margin="0,0,4,0" Tag="2" Click="TireMultPreset_Click"/>
+                                                <Button Content="3x" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" Tag="3" Click="TireMultPreset_Click"/>
+                                            </StackPanel>
+                                            <TextBox x:Name="TxtTireMultiplier" Text="1" TextChanged="FuelInput_Changed"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="起步载油上限 (%)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtStartFuelCap" Text="100" TextChanged="FuelInput_Changed" ToolTip="若想轻油起步打排位/冲刺，可调低起步载油上限（如 65%）"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="1x 单套胎寿命 (圈)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TxtTireLifeAt1x" Text="34" TextChanged="FuelInput_Changed" ToolTip="在 1x 胎耗下，一套胎能安全跑完的圈数（一般 GT3 约 32~38 圈，Hypercar 约 28~32 圈）"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <CheckBox x:Name="ChkEnableTireLimit" Content="计入轮胎磨损极限（自动判断是否需要进站换 4 胎）"
+                                          IsChecked="True" FontSize="12" Margin="0,2,0,0" Checked="FuelInput_Changed" Unchecked="FuelInput_Changed"/>
                             </StackPanel>
                         </Border>
 
@@ -963,16 +1180,35 @@
                                 </Border>
                             </UniformGrid>
 
-                            <!-- Pit Window & Stint Advice -->
+                            <!-- Pit Window & Multi-Stint Plan -->
                             <Border Style="{StaticResource CardStyle}" Padding="16">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,8">
-                                        <Button x:Name="BtnCopyFuelSummary" DockPanel.Dock="Right" Content="📋 复制策略摘要" Style="{StaticResource SecondaryButtonStyle}"
-                                                Padding="12,5" Click="CopyFuelSummary_Click" ToolTip="一键复制本场油量/VE 策略摘要，方便粘贴发给车队队友"/>
-                                        <TextBlock Text="📋 进站与跑法参考" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                        <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button x:Name="BtnTogglePitBar" Content="📡 开启赛中进站提醒浮条" Style="{StaticResource PrimaryButtonStyle}"
+                                                    Padding="12,5" Margin="0,0,8,4" Click="TogglePitStrategyBar_Click"
+                                                    ToolTip="弹出极简迷你进站提醒浮条（需游戏无边框窗口），实时倒数距进站圈数并在进站前高亮提醒"/>
+                                            <Button x:Name="BtnCopyFuelSummary" Content="📋 复制策略摘要" Style="{StaticResource SecondaryButtonStyle}"
+                                                    Padding="12,5" Margin="0,0,0,4" Click="CopyFuelSummary_Click" ToolTip="一键复制本场多停策略摘要，方便粘贴发给车队队友"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="📋 逐段 Stint 进站计划与跑法参考" FontSize="14" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     </DockPanel>
-                                    <TextBlock x:Name="FuelResPitDetailText" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,6"/>
-                                    <TextBlock Text="• 提示：联机排位/正赛若触发安全车或跟车尾流，实际耗油/VE 可能略低；但如果节奏比历史均速快很多，建议把「安全余量」设为 1~2 圈更稳妥。"
+                                    <TextBlock x:Name="FuelResPitDetailText" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,8"/>
+
+                                    <Border Style="{StaticResource TableContainerStyle}" Margin="0,0,0,10">
+                                        <DataGrid x:Name="GridStintPlans" MinHeight="110" MaxHeight="360">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="分段" Binding="{Binding StintTitle}" Width="Auto" MinWidth="62" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                                <DataGridTextColumn Header="区间" Binding="{Binding LapRangeText}" Width="Auto" MinWidth="126" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                                <DataGridTextColumn Header="进站节点" Binding="{Binding PitLapText}" Width="Auto" MinWidth="96" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                                <DataGridTextColumn Header="轮胎状态" Binding="{Binding TireStatusText}" Width="Auto" MinWidth="142" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                                <DataGridTextColumn Header="停站耗时" Binding="{Binding PitDurationText}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                                <DataGridTextColumn Header="进站执行动作" Binding="{Binding ActionSummary}" Width="*" MinWidth="170" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Border>
+
+                                    <TextBlock x:Name="FuelResCompareHintText" Text=""
                                                FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
                                 </StackPanel>
                             </Border>
@@ -1289,7 +1525,7 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="关于「LMU 车库管家」" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
                                     <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="5" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="v1.2.5" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                        <TextBlock Text="v1.3.0" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
                                     </Border>
                                 </StackPanel>
                             </DockPanel>

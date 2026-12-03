@@ -1,0 +1,54 @@
+<Window x:Class="LMUGarage.PitStrategyBarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LMU 进站策略提醒浮条"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="540" Height="68"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        FontFamily="Microsoft YaHei UI, Segoe UI">
+
+    <Border x:Name="BarRoot"
+            Background="#EB111827"
+            BorderBrush="#334155"
+            BorderThickness="1.5"
+            CornerRadius="12"
+            SnapsToDevicePixels="True"
+            MouseLeftButtonDown="Bar_MouseLeftButtonDown"
+            Cursor="SizeAll">
+        <DockPanel>
+            <!-- Left Vertical Accent Bar -->
+            <Border x:Name="LeftAccent" DockPanel.Dock="Left" Width="5" Background="#38BDF8" CornerRadius="12,0,0,12"/>
+
+            <!-- Right Mini Controls -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,10,0">
+                <Button x:Name="BtnSoundToggle" Content="🔔" Width="26" Height="26" Padding="0" FontSize="12" Margin="0,0,5,0"
+                        Style="{StaticResource SecondaryButtonStyle}" Click="ToggleSound_Click"
+                        ToolTip="开关临近进站窗口提示音"/>
+                <Button x:Name="BtnSimLap" Content="+1圈" Height="26" Padding="7,0" FontSize="11" Margin="0,0,5,0"
+                        Style="{StaticResource SecondaryButtonStyle}" Click="SimNextLap_Click"
+                        ToolTip="未进比赛时点击可模拟推进圈数，提前预览进站高亮提醒效果"/>
+                <Button Content="✕" Width="26" Height="26" Padding="0" FontSize="11.5"
+                        Style="{StaticResource SecondaryButtonStyle}" Click="CloseBar_Click"
+                        ToolTip="关闭进站提醒浮条"/>
+            </StackPanel>
+
+            <!-- Center Strategy Countdown Content -->
+            <StackPanel VerticalAlignment="Center" Margin="12,6,4,6">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="PhaseBadge" Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0">
+                        <TextBlock x:Name="TxtBarBadge" Text="📡 待命" FontSize="10.5" FontWeight="Bold" Foreground="#7DD3FC"/>
+                    </Border>
+                    <TextBlock x:Name="TxtBarPrimary" Text="策略已载入，进入 LMU 赛道后自动倒数进站窗口"
+                               FontSize="13" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <TextBlock x:Name="TxtBarSecondary" Text="按住本浮条任意位置可自由拖动到屏幕角落（需游戏为无边框窗口模式）"
+                           FontSize="11.5" Foreground="#94A3B8" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Window>
