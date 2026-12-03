@@ -113,7 +113,7 @@
                                         <TextBlock x:Name="HomeWelcomeUserText" Text="LMU 车手" FontSize="24" FontWeight="Bold" Foreground="#FBBF24" Margin="2,0,0,0"
                                                    Cursor="Hand" MouseLeftButtonUp="GoToSettings_Click" ToolTip="点击可自定义你的专属车手称呼"/>
                                         <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="v1.3.0" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                            <TextBlock Text="v1.3.1" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="专为 Le Mans Ultimate 中文玩家打造的轻量赛前 / 赛后工具箱：调校对比与编辑、油量/VE 策略计算与手感听诊、个人 PB 成绩单与分享卡片、设置防丢保险箱及游戏内悬浮说明。"
@@ -1529,7 +1529,7 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="关于「LMU 车库管家」" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
                                     <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="5" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="v1.3.0" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                        <TextBlock Text="v1.3.1" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
                                     </Border>
                                 </StackPanel>
                             </DockPanel>
