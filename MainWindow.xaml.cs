@@ -5,9 +5,11 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using LMUGarage.Models;
 using LMUGarage.Services;
 using Microsoft.Win32;
@@ -48,6 +50,9 @@ public partial class MainWindow : Window
     private List<DiagnosisSymptom> _diagnosisSymptoms = new();
 
     private SetupFile? _activeSetupA;
+    private FileSystemWatcher? _resultsWatcher;
+    private string _watchedResultsDir = string.Empty;
+    private readonly DispatcherTimer _resultsDebounceTimer;
     private bool _isInitializing = true;
     private bool _suppressSetupSelectionChange = false;
     private bool _suppressProgressFilterChange = false;
@@ -58,6 +63,13 @@ public partial class MainWindow : Window
     {
         _rangeSync = new CarRangeSyncService(_store.DataDirectory);
         InitializeComponent();
+
+        _resultsDebounceTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(2000)
+        };
+        _resultsDebounceTimer.Tick += ResultsDebounceTimer_Tick;
+
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
     }
@@ -84,6 +96,7 @@ public partial class MainWindow : Window
 
         _overlay?.ShutdownOverlay();
         _overlay = null;
+        DisposeResultsWatcher();
 
         // Remember window size & maximized state for next launch
         try
@@ -178,6 +191,9 @@ public partial class MainWindow : Window
 
         if (_config.IsMaximized)
             WindowState = WindowState.Maximized;
+
+        // Restore saved split ratio between Sessions list and Lap details
+        ApplySavedResultsSplitRatio();
 
         if (!LmuPathDetector.IsValidLmuRoot(_config.LmuGamePath))
         {
@@ -380,6 +396,7 @@ public partial class MainWindow : Window
             LoadStrategyHubData();
             LoadBackupsAndPlugins(backups, plugins);
             UpdateHomeOverview(activeGameCarName: null);
+            EnsureResultsWatcher(gamePath);
             _ = AutoSelectActiveGameSetupAsync();
         }
         finally
@@ -387,6 +404,106 @@ public partial class MainWindow : Window
             _isRefreshing = false;
             BtnRefreshAll.IsEnabled = true;
             BtnRefreshAll.Content = "🔄 刷新全部数据 (F5)";
+        }
+    }
+
+    private void ApplySavedResultsSplitRatio()
+    {
+        double ratio = Math.Clamp(_config.ResultsSplitRatio, 0.15, 0.70);
+        RowSessionsTop.Height = new GridLength(ratio, GridUnitType.Star);
+        RowSessionsBottom.Height = new GridLength(1.0 - ratio, GridUnitType.Star);
+    }
+
+    private void ResultsSplitter_DragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        double topH = RowSessionsTop.ActualHeight;
+        double botH = RowSessionsBottom.ActualHeight;
+        double total = topH + botH;
+        if (total <= 10) return;
+
+        double ratio = Math.Clamp(topH / total, 0.15, 0.70);
+        _config.ResultsSplitRatio = Math.Round(ratio, 3);
+        _store.SaveConfig(_config);
+    }
+
+    private void EnsureResultsWatcher(string gamePath)
+    {
+        var resultsDir = Path.Combine(gamePath, "UserData", "Log", "Results");
+        if (string.Equals(_watchedResultsDir, resultsDir, StringComparison.OrdinalIgnoreCase) && _resultsWatcher != null)
+            return;
+
+        DisposeResultsWatcher();
+        if (!Directory.Exists(resultsDir))
+            return;
+
+        try
+        {
+            var watcher = new FileSystemWatcher(resultsDir, "*.xml")
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                IncludeSubdirectories = false,
+                EnableRaisingEvents = true
+            };
+            watcher.Created += ResultsWatcher_Changed;
+            watcher.Changed += ResultsWatcher_Changed;
+            watcher.Renamed += ResultsWatcher_Changed;
+            _resultsWatcher = watcher;
+            _watchedResultsDir = resultsDir;
+        }
+        catch
+        {
+            // Keep app resilient if directory watcher fails on unusual filesystems
+        }
+    }
+
+    private void DisposeResultsWatcher()
+    {
+        _resultsDebounceTimer.Stop();
+        if (_resultsWatcher != null)
+        {
+            _resultsWatcher.EnableRaisingEvents = false;
+            _resultsWatcher.Created -= ResultsWatcher_Changed;
+            _resultsWatcher.Changed -= ResultsWatcher_Changed;
+            _resultsWatcher.Renamed -= ResultsWatcher_Changed;
+            _resultsWatcher.Dispose();
+            _resultsWatcher = null;
+        }
+        _watchedResultsDir = string.Empty;
+    }
+
+    private void ResultsWatcher_Changed(object sender, FileSystemEventArgs e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            _resultsDebounceTimer.Stop();
+            _resultsDebounceTimer.Start();
+        });
+    }
+
+    private async void ResultsDebounceTimer_Tick(object? sender, EventArgs e)
+    {
+        _resultsDebounceTimer.Stop();
+        if (_isRefreshing || !LmuPathDetector.IsValidLmuRoot(_config.LmuGamePath))
+            return;
+
+        _isRefreshing = true;
+        try
+        {
+            var gamePath = _config.LmuGamePath;
+            // Silently reload only results XMLs so any in-progress setup edits are never interrupted
+            var sessions = await Task.Run(() => ResultsParser.LoadAllResults(gamePath));
+            LoadResults(sessions);
+            LoadStrategyHubData();
+            UpdateHomeOverview(activeGameCarName: null);
+            StatusTitleText.Text = $"已自动同步战绩 ({DateTime.Now:HH:mm:ss})";
+        }
+        catch
+        {
+            // Ignore transient file lock while game is still flushing XML
+        }
+        finally
+        {
+            _isRefreshing = false;
         }
     }
 
@@ -2472,6 +2589,75 @@ public partial class MainWindow : Window
         _config.LmuGamePath = dialog.FolderName;
         _store.SaveConfig(_config);
         RefreshAllData();
+    }
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        BtnCheckUpdate.IsEnabled = false;
+        BtnCheckUpdate.Content = "⏳ 正在检查...";
+        TxtUpdateStatus.Visibility = Visibility.Visible;
+        TxtUpdateStatus.Foreground = new SolidColorBrush(Color.FromRgb(147, 197, 253));
+        TxtUpdateStatus.Text = "正在查询 GitHub 最新 Release 版本...";
+
+        try
+        {
+            var result = await UpdateCheckService.CheckLatestReleaseAsync();
+            if (!result.Success)
+            {
+                TxtUpdateStatus.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                TxtUpdateStatus.Text = $"⚠️ {result.ErrorMessage}";
+                return;
+            }
+
+            if (!result.HasUpdate)
+            {
+                TxtUpdateStatus.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
+                TxtUpdateStatus.Text = $"✅ 当前已是最新版本 ({result.CurrentVersion})，无需更新。";
+                return;
+            }
+
+            TxtUpdateStatus.Foreground = new SolidColorBrush(Color.FromRgb(253, 164, 175));
+            TxtUpdateStatus.Text = $"🎉 发现新版本 {result.LatestVersion}（当前 {result.CurrentVersion}），可前往 GitHub Releases 下载更新！";
+
+            string previewNotes = string.IsNullOrWhiteSpace(result.ReleaseNotes)
+                ? "（请前往 GitHub Release 页面查看完整更新日志）"
+                : (result.ReleaseNotes.Length > 480 ? result.ReleaseNotes[..480] + "\n..." : result.ReleaseNotes);
+
+            var choice = MessageBox.Show(
+                $"发现新版本：{result.LatestVersion}（当前版本：{result.CurrentVersion}）\n\n更新内容：\n{previewNotes}\n\n是否现在在浏览器打开 GitHub 下载页面？",
+                "发现新版本",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+
+            if (choice == MessageBoxResult.Yes)
+                OpenUrlInBrowser(result.ReleaseUrl);
+        }
+        finally
+        {
+            BtnCheckUpdate.IsEnabled = true;
+            BtnCheckUpdate.Content = "🔄 检查新版本";
+        }
+    }
+
+    private void OpenGitHubRepo_Click(object sender, RoutedEventArgs e)
+    {
+        OpenUrlInBrowser(UpdateCheckService.RepoUrl);
+    }
+
+    private static void OpenUrlInBrowser(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = url,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"无法打开浏览器：{ex.Message}", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private static void OpenFolderInExplorer(string dir)

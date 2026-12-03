@@ -93,7 +93,7 @@
                                         <TextBlock x:Name="HomeWelcomeUserText" Text="LMU 车手" FontSize="24" FontWeight="Bold" Foreground="#FBBF24" Margin="2,0,0,0"
                                                    Cursor="Hand" MouseLeftButtonUp="GoToSettings_Click" ToolTip="点击可自定义你的专属车手称呼"/>
                                         <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="v1.2.3" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                            <TextBlock Text="v1.2.4" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="专为 Le Mans Ultimate 中文玩家打造的轻量赛前 / 赛后工具箱：调校对比与编辑、油量/VE 策略计算与手感听诊、个人 PB 成绩单与分享卡片、设置防丢保险箱及游戏内悬浮说明。"
@@ -539,9 +539,9 @@
                 <!-- Session History + Lap Detail Split -->
                 <Grid x:Name="PanelSessionHistory" Grid.Row="3" Visibility="Collapsed">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="0.62*" MinHeight="120"/>
-                        <RowDefinition Height="10"/>
-                        <RowDefinition Height="1.58*" MinHeight="220"/>
+                        <RowDefinition x:Name="RowSessionsTop" Height="0.28*" MinHeight="120"/>
+                        <RowDefinition Height="16"/>
+                        <RowDefinition x:Name="RowSessionsBottom" Height="0.72*" MinHeight="220"/>
                     </Grid.RowDefinitions>
 
                     <Border Grid.Row="0" Style="{StaticResource TableContainerStyle}">
@@ -567,19 +567,31 @@
                         </DataGrid>
                     </Border>
 
-                    <!-- Draggable Horizontal Splitter between Session List & Lap Details (#1) -->
-                    <GridSplitter Grid.Row="1" Height="10" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                    <!-- Draggable Horizontal Splitter between Session List & Lap Details (#6) -->
+                    <GridSplitter Grid.Row="1" Height="16" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                                   ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                                  Background="Transparent" Cursor="SizeNS" ToolTip="上下拖动可自由调整场次列表与单圈明细的高度比例">
+                                  DragCompleted="ResultsSplitter_DragCompleted"
+                                  Background="Transparent" Cursor="SizeNS" ToolTip="按住这里上下拖动，可自由调整场次列表与单圈明细的高度比例（会自动记住）">
                         <GridSplitter.Template>
                             <ControlTemplate TargetType="GridSplitter">
                                 <Grid Background="Transparent">
-                                    <Border x:Name="GripBar" Height="4" Width="76" CornerRadius="2" Background="#475569" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Height="1" Background="#232D42" VerticalAlignment="Center" Margin="10,0"/>
+                                    <Border x:Name="GripPill" Background="#172033" BorderBrush="#3B4966" BorderThickness="1"
+                                            CornerRadius="7" Padding="12,1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="GripDotL" Width="16" Height="2" CornerRadius="1" Background="#64748B" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="GripText" Text="↕ 拖动调高度" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                            <Border x:Name="GripDotR" Width="16" Height="2" CornerRadius="1" Background="#64748B" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
                                 </Grid>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="GripBar" Property="Background" Value="#E11D48"/>
-                                        <Setter TargetName="GripBar" Property="Width" Value="110"/>
+                                        <Setter TargetName="GripPill" Property="Background" Value="#2D1622"/>
+                                        <Setter TargetName="GripPill" Property="BorderBrush" Value="#E11D48"/>
+                                        <Setter TargetName="GripDotL" Property="Background" Value="#F43F5E"/>
+                                        <Setter TargetName="GripDotR" Property="Background" Value="#F43F5E"/>
+                                        <Setter TargetName="GripText" Property="Foreground" Value="#FDA4AF"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -1243,15 +1255,24 @@
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-                                <TextBlock Text="关于「LMU 车库管家」" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
-                                <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="5" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="v1.2.3" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
-                                </Border>
-                            </StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button x:Name="BtnCheckUpdate" Content="🔄 检查新版本" Style="{StaticResource PrimaryButtonStyle}" Padding="12,6" Margin="0,0,8,0"
+                                            Click="CheckUpdate_Click" ToolTip="仅在你点击时访问 GitHub Releases 查询最新版，平时完全不后台联网"/>
+                                    <Button Content="🌐 GitHub 仓库" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6"
+                                            Click="OpenGitHubRepo_Click" ToolTip="在浏览器中打开 LMU-Garage 开源仓库主页"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="关于「LMU 车库管家」" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                    <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="5" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="v1.2.4" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                    </Border>
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock x:Name="TxtUpdateStatus" Text="" Visibility="Collapsed" FontSize="12" Foreground="#93C5FD" TextWrapping="Wrap" Margin="0,0,0,8"/>
                             <TextBlock Text="• 本软件专为 Le Mans Ultimate 中文玩家设计，定位为“赛前策略 / 赛后复盘车库大管家”。"
                                        TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,8"/>
-                            <TextBlock Text="• 安全承诺：纯本地读写，不修改游戏程序、不注入游戏内存、不联网上传任何个人数据，完全无封号风险。"
+                            <TextBlock Text="• 安全承诺：纯本地读写，不修改游戏程序、不注入游戏内存、不联网上传任何个人数据，完全无封号风险（仅点击「检查新版本」时主动查询 GitHub 公开版本号）。"
                                        TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,8"/>
                             <TextBlock Text="• 备份与小纸条数据默认保存在本机 AppData\Local\LMUGarage 目录，卸载或重装游戏也不会丢失。"
                                        TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13"/>

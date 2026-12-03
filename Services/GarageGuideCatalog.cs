@@ -22,6 +22,17 @@ public sealed class GuideParamItem : INotifyPropertyChanged
     public string NameCn { get; init; } = string.Empty;
     public string PlainTip { get; init; } = string.Empty;
 
+    public string TabLabel => Tab switch
+    {
+        GarageTabId.Basic => "基础",
+        GarageTabId.Powertrain => "动力总成",
+        GarageTabId.TiresAndBrakes => "轮胎和刹车",
+        GarageTabId.Suspension => "悬架",
+        GarageTabId.Dampers => "避震器",
+        GarageTabId.ChassisAndAero => "车架和空气动力",
+        _ => "其他"
+    };
+
     private string _liveValueText = string.Empty;
     public string LiveValueText
     {

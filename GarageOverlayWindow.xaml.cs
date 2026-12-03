@@ -227,14 +227,21 @@ public partial class GarageOverlayWindow : Window
         HideOverlay();
     }
 
+    private string _activeSpecialTab = string.Empty; // "" | "diag" | "tire"
+
     private void GarageTab_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || sender is not RadioButton rb || rb.Tag == null)
             return;
 
+        // If user clicks a tab manually while searching, clear the search box so the tab takes effect immediately
+        if (TxtOverlaySearch != null && !string.IsNullOrEmpty(TxtOverlaySearch.Text))
+            TxtOverlaySearch.Text = string.Empty;
+
         var tagStr = rb.Tag.ToString();
         if (tagStr == "diag")
         {
+            _activeSpecialTab = "diag";
             GuideScrollViewer.Visibility = Visibility.Collapsed;
             OverlayDiagnosisPanel.Visibility = Visibility.Visible;
             OverlayTirePanel.Visibility = Visibility.Collapsed;
@@ -242,6 +249,7 @@ public partial class GarageOverlayWindow : Window
         }
         if (tagStr == "tire")
         {
+            _activeSpecialTab = "tire";
             GuideScrollViewer.Visibility = Visibility.Collapsed;
             OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
             OverlayTirePanel.Visibility = Visibility.Visible;
@@ -250,12 +258,72 @@ public partial class GarageOverlayWindow : Window
 
         if (int.TryParse(tagStr, out int tabInt))
         {
+            _activeSpecialTab = string.Empty;
             GuideScrollViewer.Visibility = Visibility.Visible;
             OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
             OverlayTirePanel.Visibility = Visibility.Collapsed;
             _currentTab = (GarageTabId)tabInt;
             RefreshVisibleTabList();
         }
+    }
+
+    private void OverlaySearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+
+        string keyword = TxtOverlaySearch.Text?.Trim() ?? string.Empty;
+        bool hasQuery = !string.IsNullOrEmpty(keyword);
+
+        TxtOverlaySearchPlaceholder.Visibility = hasQuery ? Visibility.Collapsed : Visibility.Visible;
+        BtnClearOverlaySearch.Visibility = hasQuery ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!hasQuery)
+        {
+            TxtOverlaySearchCount.Visibility = Visibility.Collapsed;
+            if (_activeSpecialTab == "diag")
+            {
+                GuideScrollViewer.Visibility = Visibility.Collapsed;
+                OverlayDiagnosisPanel.Visibility = Visibility.Visible;
+                OverlayTirePanel.Visibility = Visibility.Collapsed;
+            }
+            else if (_activeSpecialTab == "tire")
+            {
+                GuideScrollViewer.Visibility = Visibility.Collapsed;
+                OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
+                OverlayTirePanel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                GuideScrollViewer.Visibility = Visibility.Visible;
+                OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
+                OverlayTirePanel.Visibility = Visibility.Collapsed;
+                RefreshVisibleTabList();
+            }
+            return;
+        }
+
+        // Cross-tab instant search across all 6 garage tabs (matches CN name, English SVM key, tip, or tab name)
+        GuideScrollViewer.Visibility = Visibility.Visible;
+        OverlayDiagnosisPanel.Visibility = Visibility.Collapsed;
+        OverlayTirePanel.Visibility = Visibility.Collapsed;
+
+        var matched = _allItems.Where(i =>
+            i.NameCn.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+            || i.SvmKey.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+            || i.PlainTip.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+            || i.TabLabel.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        GuideItemsList.ItemsSource = matched;
+        GuideScrollViewer?.ScrollToTop();
+        TxtOverlaySearchCount.Text = $"匹配 {matched.Count} 项";
+        TxtOverlaySearchCount.Visibility = Visibility.Visible;
+    }
+
+    private void ClearOverlaySearch_Click(object sender, RoutedEventArgs e)
+    {
+        TxtOverlaySearch.Text = string.Empty;
+        TxtOverlaySearch.Focus();
     }
 
     private void OverlaySymptom_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -15,6 +15,7 @@ public sealed class AppConfig
     public double OverlayHeight { get; set; } = 560;
     public double OverlayOpacity { get; set; } = 0.92;
     public bool OverlayAutoHideOnTrack { get; set; } = true;
+    public double ResultsSplitRatio { get; set; } = 0.28;
     public string LastSetupAPath { get; set; } = string.Empty;
     public string LastSetupBPath { get; set; } = string.Empty;
     public Dictionary<string, SetupAnnotation> SetupAnnotations { get; set; } = new(StringComparer.OrdinalIgnoreCase);

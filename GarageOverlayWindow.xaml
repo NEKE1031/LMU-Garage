@@ -103,6 +103,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
@@ -133,8 +134,31 @@
                     <RadioButton x:Name="TabOverlayTireRules" Content="🌡️ 速查" Style="{StaticResource OverlayTabStyle}" Tag="tire" Checked="GarageTab_Checked"/>
                 </WrapPanel>
 
+                <!-- Quick Search Bar across all 6 garage tabs -->
+                <Grid Grid.Row="2" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0">
+                        <TextBox x:Name="TxtOverlaySearch" FontSize="12" Padding="8,5,26,5"
+                                 TextChanged="OverlaySearch_TextChanged"
+                                 ToolTip="输入中文或英文参数名（如 胎压、刹车、Bump、Packer），跨全部 6 个车库标签秒搜"/>
+                        <TextBlock x:Name="TxtOverlaySearchPlaceholder"
+                                   Text="🔍 跨页秒搜中/英文参数（如 胎压、刹车、Bump、Packer）..."
+                                   FontSize="11.5" Foreground="#64748B" VerticalAlignment="Center" Margin="10,0,28,0"
+                                   IsHitTestVisible="False"/>
+                        <Button x:Name="BtnClearOverlaySearch" Content="✕" Width="22" Height="22" Padding="0" FontSize="10.5"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                                Visibility="Collapsed" Style="{StaticResource SecondaryButtonStyle}"
+                                Click="ClearOverlaySearch_Click" ToolTip="清空搜索，回到当前标签"/>
+                    </Grid>
+                    <TextBlock x:Name="TxtOverlaySearchCount" Grid.Column="1" Text="" FontSize="11" Foreground="#93C5FD"
+                               VerticalAlignment="Center" Margin="8,0,2,0" Visibility="Collapsed"/>
+                </Grid>
+
                 <!-- Smooth-Scrolling Parameter Guide List -->
-                <ScrollViewer x:Name="GuideScrollViewer" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer x:Name="GuideScrollViewer" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="GuideItemsList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -153,7 +177,12 @@
                                     </Border.Style>
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,4">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding LiveValueText}" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" Margin="8,0,0,0"/>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <Border Background="#111827" BorderBrush="#2D3A54" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding TabLabel}" FontSize="10" Foreground="#94A3B8"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding LiveValueText}" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" VerticalAlignment="Center"/>
+                                            </StackPanel>
                                             <TextBlock Text="{Binding NameCn}" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
                                         </DockPanel>
                                         <TextBlock Text="{Binding OriginalValueText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FBBF24" Margin="0,0,0,3" TextWrapping="Wrap">
@@ -189,7 +218,7 @@
                 </ScrollViewer>
 
                 <!-- Quick In-Game Handling Diagnosis Panel (#3) -->
-                <DockPanel x:Name="OverlayDiagnosisPanel" Grid.Row="2" Visibility="Collapsed">
+                <DockPanel x:Name="OverlayDiagnosisPanel" Grid.Row="3" Visibility="Collapsed">
                     <ComboBox x:Name="ComboOverlaySymptom" DockPanel.Dock="Top" DisplayMemberPath="ListLabel"
                               Margin="0,0,4,8" SelectionChanged="OverlaySymptom_SelectionChanged"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -218,7 +247,7 @@
                 </DockPanel>
 
                 <!-- Quick In-Game Tire Window & Rules Panel (#7) -->
-                <ScrollViewer x:Name="OverlayTirePanel" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer x:Name="OverlayTirePanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,6,6">
                         <TextBlock Text="🌡️ 轮胎最佳工作温度窗口" FontSize="12.5" FontWeight="Bold" Foreground="#FCD34D" Margin="0,0,0,6"/>
                         <ItemsControl x:Name="OverlayTireList">
