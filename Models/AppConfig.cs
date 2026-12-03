@@ -15,6 +15,8 @@ public sealed class AppConfig
     public double OverlayHeight { get; set; } = 560;
     public double OverlayOpacity { get; set; } = 0.92;
     public bool OverlayAutoHideOnTrack { get; set; } = true;
+    public uint OverlayHotkeyModifiers { get; set; } = 0x0001; // MOD_ALT
+    public uint OverlayHotkeyKey { get; set; } = 0x47; // VK_G
     public double ResultsSplitRatio { get; set; } = 0.28;
     public string LastSetupAPath { get; set; } = string.Empty;
     public string LastSetupBPath { get; set; } = string.Empty;

@@ -21,8 +21,6 @@ public partial class MainWindow : Window
 {
     private const string BaseWindowTitle = "LMU 车库管家 - Le Mans Ultimate 轻量中文助手";
     private const int HotkeyIdToggleOverlay = 0x5101;
-    private const uint ModAlt = 0x0001;
-    private const uint VkG = 0x47;
     private const int WmHotkey = 0x0312;
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
@@ -58,6 +56,7 @@ public partial class MainWindow : Window
     private bool _suppressProgressFilterChange = false;
     private bool _suppressFuelInputChange = false;
     private bool _isRefreshing = false;
+    private bool _isRecordingHotkey = false;
 
     public MainWindow()
     {
@@ -133,7 +132,6 @@ public partial class MainWindow : Window
 
                 _hwndSource = HwndSource.FromHwnd(hwnd);
                 _hwndSource?.AddHook(WndProc);
-                RegisterHotKey(hwnd, HotkeyIdToggleOverlay, ModAlt, VkG);
             }
         }
         catch
@@ -146,7 +144,8 @@ public partial class MainWindow : Window
     {
         if (msg == WmHotkey && wParam.ToInt32() == HotkeyIdToggleOverlay)
         {
-            ToggleGarageOverlay();
+            if (!_isRecordingHotkey)
+                ToggleGarageOverlay();
             handled = true;
         }
         return IntPtr.Zero;
@@ -154,8 +153,194 @@ public partial class MainWindow : Window
 
     private void ToggleGarageOverlay()
     {
-        _overlay ??= new GarageOverlayWindow(_config, () => _store.SaveConfig(_config), _store.DataDirectory);
+        _overlay ??= new GarageOverlayWindow(
+            _config,
+            () => _store.SaveConfig(_config),
+            _store.DataDirectory,
+            OpenOverlayHotkeySettingsFromOverlay);
         _overlay.ToggleOverlay();
+    }
+
+    private void OpenOverlayHotkeySettingsFromOverlay()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Show();
+            Activate();
+            NavSettings.IsChecked = true;
+            BeginHotkeyRecording();
+        });
+    }
+
+    private bool ApplyOverlayHotkey(uint modifiers, uint vk, bool showErrorOnConflict, bool persistConfig)
+    {
+        if (vk == 0)
+        {
+            modifiers = HotkeyHelper.DefaultModifiers;
+            vk = HotkeyHelper.DefaultKey;
+        }
+
+        uint prevMods = _config.OverlayHotkeyModifiers;
+        uint prevVk = _config.OverlayHotkeyKey == 0 ? HotkeyHelper.DefaultKey : _config.OverlayHotkeyKey;
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        bool registered = true;
+        if (hwnd != IntPtr.Zero)
+        {
+            try
+            {
+                UnregisterHotKey(hwnd, HotkeyIdToggleOverlay);
+                registered = RegisterHotKey(hwnd, HotkeyIdToggleOverlay, modifiers, vk);
+                if (!registered)
+                {
+                    // Restore previous working hotkey if new one is occupied
+                    RegisterHotKey(hwnd, HotkeyIdToggleOverlay, prevMods, prevVk);
+                }
+            }
+            catch
+            {
+                registered = false;
+            }
+        }
+
+        if (!registered)
+        {
+            string conflictText = HotkeyHelper.FormatHotkey(modifiers, vk);
+            TxtOverlayHotkeyHint.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+            TxtOverlayHotkeyHint.Text = $"⚠️ 快捷键 {conflictText} 已被其他软件占用，请换一个组合（已保留原来的 {HotkeyHelper.FormatHotkey(prevMods, prevVk)}）。";
+            if (showErrorOnConflict)
+                MessageBox.Show($"快捷键 {conflictText} 已被系统或其他程序占用，请尝试换一个组合键。", "快捷键冲突", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UpdateHotkeyUiLabels();
+            return false;
+        }
+
+        _config.OverlayHotkeyModifiers = modifiers;
+        _config.OverlayHotkeyKey = vk;
+        if (persistConfig)
+            _store.SaveConfig(_config);
+
+        UpdateHotkeyUiLabels();
+        return true;
+    }
+
+    private void UpdateHotkeyUiLabels()
+    {
+        string text = HotkeyHelper.FormatHotkey(_config.OverlayHotkeyModifiers, _config.OverlayHotkeyKey);
+        if (BtnToggleOverlay != null)
+        {
+            BtnToggleOverlay.Content = $"✨ 悬浮说明窗 ({text})";
+            BtnToggleOverlay.ToolTip = $"浮在游戏调校界面最前方的迷你说明窗，按 {text} 可随时一键呼出/隐藏";
+        }
+        if (BtnHomeToggleOverlay != null)
+            BtnHomeToggleOverlay.Content = $"✨ 打开游戏悬浮说明 ({text})";
+        if (TxtOverlayHotkey != null && !_isRecordingHotkey)
+        {
+            TxtOverlayHotkey.Text = text;
+            TxtOverlayHotkey.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+        }
+        _overlay?.UpdateHotkeyHint(text);
+    }
+
+    private void BeginHotkeyRecording()
+    {
+        if (_isRecordingHotkey) return;
+        _isRecordingHotkey = true;
+
+        // Temporarily unregister active global hotkey so pressing the old combo won't pop the overlay
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            try { UnregisterHotKey(hwnd, HotkeyIdToggleOverlay); } catch { }
+        }
+
+        TxtOverlayHotkey.Text = "🎙️ 请直接按下新快捷键组合（按 Esc 取消）...";
+        TxtOverlayHotkey.Foreground = new SolidColorBrush(Color.FromRgb(253, 164, 175));
+        BtnRecordHotkey.Content = "⏳ 等待按键...";
+        TxtOverlayHotkeyHint.Foreground = new SolidColorBrush(Color.FromRgb(147, 197, 253));
+        TxtOverlayHotkeyHint.Text = "正在录制：请按下想要的组合键（如 Alt+F1、Ctrl+Shift+G，或单按 F8），按 Esc 取消。";
+        TxtOverlayHotkey.Focus();
+    }
+
+    private void EndHotkeyRecording(bool reRegisterCurrent)
+    {
+        if (!_isRecordingHotkey) return;
+        _isRecordingHotkey = false;
+        BtnRecordHotkey.Content = "🎹 修改快捷键";
+
+        if (reRegisterCurrent)
+            ApplyOverlayHotkey(_config.OverlayHotkeyModifiers, _config.OverlayHotkeyKey, showErrorOnConflict: false, persistConfig: false);
+        else
+            UpdateHotkeyUiLabels();
+    }
+
+    private void StartRecordHotkey_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isRecordingHotkey)
+            EndHotkeyRecording(reRegisterCurrent: true);
+        else
+            BeginHotkeyRecording();
+    }
+
+    private void TxtOverlayHotkey_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        BeginHotkeyRecording();
+        e.Handled = true;
+    }
+
+    private void TxtOverlayHotkey_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_isRecordingHotkey)
+            EndHotkeyRecording(reRegisterCurrent: true);
+    }
+
+    private void TxtOverlayHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (!_isRecordingHotkey) return;
+
+        e.Handled = true;
+        var rawKey = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        if (rawKey == System.Windows.Input.Key.Escape)
+        {
+            TxtOverlayHotkeyHint.Foreground = (Brush)FindResource("TextSecondaryBrush");
+            TxtOverlayHotkeyHint.Text = "已取消修改，继续使用原快捷键。";
+            EndHotkeyRecording(reRegisterCurrent: true);
+            return;
+        }
+
+        if (!HotkeyHelper.TryCaptureFromKeyEvent(e, out uint mods, out uint vk, out string? rejectReason))
+        {
+            if (!string.IsNullOrWhiteSpace(rejectReason))
+            {
+                TxtOverlayHotkeyHint.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                TxtOverlayHotkeyHint.Text = $"⚠️ {rejectReason}";
+            }
+            return;
+        }
+
+        _isRecordingHotkey = false;
+        BtnRecordHotkey.Content = "🎹 修改快捷键";
+
+        if (ApplyOverlayHotkey(mods, vk, showErrorOnConflict: true, persistConfig: true))
+        {
+            string formatted = HotkeyHelper.FormatHotkey(mods, vk);
+            TxtOverlayHotkeyHint.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
+            TxtOverlayHotkeyHint.Text = $"✅ 悬浮窗快捷键已更新为 {formatted} 并立即生效！";
+        }
+    }
+
+    private void ResetHotkey_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isRecordingHotkey)
+            _isRecordingHotkey = false;
+        BtnRecordHotkey.Content = "🎹 修改快捷键";
+
+        if (ApplyOverlayHotkey(HotkeyHelper.DefaultModifiers, HotkeyHelper.DefaultKey, showErrorOnConflict: true, persistConfig: true))
+        {
+            TxtOverlayHotkeyHint.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
+            TxtOverlayHotkeyHint.Text = "✅ 已恢复默认快捷键 Alt+G。";
+        }
     }
 
     private void ToggleOverlay_Click(object sender, RoutedEventArgs e)
@@ -195,6 +380,9 @@ public partial class MainWindow : Window
         // Restore saved split ratio between Sessions list and Lap details
         ApplySavedResultsSplitRatio();
 
+        // Register user's saved (or default Alt+G) global overlay hotkey and sync all UI labels
+        ApplyOverlayHotkey(_config.OverlayHotkeyModifiers, _config.OverlayHotkeyKey, showErrorOnConflict: false, persistConfig: false);
+
         if (!LmuPathDetector.IsValidLmuRoot(_config.LmuGamePath))
         {
             var detected = LmuPathDetector.DetectLmuGamePath();
@@ -227,6 +415,9 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (_isRecordingHotkey)
+            return;
+
         if (e.Key == System.Windows.Input.Key.F5)
         {
             RefreshAll_Click(this, new RoutedEventArgs());

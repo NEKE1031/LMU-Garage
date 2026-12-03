@@ -5,7 +5,7 @@
 <h1 align="center">LMU 车库管家 (LMU Garage)</h1>
 
 <p align="center">
-  面向 <b>Le Mans Ultimate（勒芒终极版）</b> 玩家的轻量全中文 Windows 桌面助手（v1.2.4）
+  面向 <b>Le Mans Ultimate（勒芒终极版）</b> 玩家的轻量全中文 Windows 桌面助手（v1.2.5）
 </p>
 
 <p align="center">

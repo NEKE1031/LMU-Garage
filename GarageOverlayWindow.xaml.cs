@@ -37,6 +37,7 @@ public partial class GarageOverlayWindow : Window
 
     private readonly AppConfig _config;
     private readonly Action _saveConfig;
+    private readonly Action? _onRequestEditHotkey;
     private readonly LiveGarageMonitor _monitor;
     private readonly List<GuideParamItem> _allItems;
     private readonly DispatcherTimer _pollTimer;
@@ -51,14 +52,16 @@ public partial class GarageOverlayWindow : Window
     private bool _hiddenByTrackAutoHide = false;
     private bool _userWantsOverlayOpen = false;
 
-    public GarageOverlayWindow(AppConfig config, Action saveConfig, string appDataDir)
+    public GarageOverlayWindow(AppConfig config, Action saveConfig, string appDataDir, Action? onRequestEditHotkey = null)
     {
         _config = config;
         _saveConfig = saveConfig;
+        _onRequestEditHotkey = onRequestEditHotkey;
         _monitor = new LiveGarageMonitor(appDataDir, config.LmuGamePath);
         _allItems = GarageGuideCatalog.CreateAllItems();
 
         InitializeComponent();
+        UpdateHotkeyHint(HotkeyHelper.FormatHotkey(_config.OverlayHotkeyModifiers, _config.OverlayHotkeyKey));
 
         // Restore saved overlay geometry & settings
         var workArea = SystemParameters.WorkArea;
@@ -225,6 +228,19 @@ public partial class GarageOverlayWindow : Window
     private void CloseOverlay_Click(object sender, RoutedEventArgs e)
     {
         HideOverlay();
+    }
+
+    public void UpdateHotkeyHint(string hotkeyText)
+    {
+        if (TxtOverlayHotkeyFooter != null)
+            TxtOverlayHotkeyFooter.Text = $"快捷键 {hotkeyText} 显隐 ✎";
+        if (BtnCloseOverlay != null)
+            BtnCloseOverlay.ToolTip = $"隐藏悬浮窗（随时按 {hotkeyText} 重新呼出）";
+    }
+
+    private void OpenHotkeySettings_Click(object sender, MouseButtonEventArgs e)
+    {
+        _onRequestEditHotkey?.Invoke();
     }
 
     private string _activeSpecialTab = string.Empty; // "" | "diag" | "tire"

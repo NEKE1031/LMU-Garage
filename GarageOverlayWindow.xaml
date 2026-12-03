@@ -69,10 +69,10 @@
                                 VerticalAlignment="Center" Margin="0,0,8,0"
                                 ValueChanged="SliderOpacity_ValueChanged"
                                 ToolTip="调节悬浮窗透明度"/>
-                        <Button Content="✕" Width="24" Height="24" Padding="0" FontSize="12"
+                        <Button x:Name="BtnCloseOverlay" Content="✕" Width="24" Height="24" Padding="0" FontSize="12"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Click="CloseOverlay_Click"
-                                ToolTip="隐藏悬浮窗（随时按 Alt + G 重新呼出）"/>
+                                ToolTip="隐藏悬浮窗（随时按 Alt+G 重新呼出）"/>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -92,7 +92,10 @@
             <Border DockPanel.Dock="Bottom" Background="#131825" BorderBrush="#232B3E" BorderThickness="0,1,0,0"
                     CornerRadius="0,0,12,12" Padding="12,7">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="快捷键 Alt+G 显隐" FontSize="11" Foreground="#6B7280" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtOverlayHotkeyFooter" DockPanel.Dock="Right" Text="快捷键 Alt+G 显隐 ✎"
+                               FontSize="11" Foreground="#93C5FD" VerticalAlignment="Center" Cursor="Hand"
+                               MouseLeftButtonUp="OpenHotkeySettings_Click"
+                               ToolTip="点击前往主窗口修改悬浮窗显隐快捷键"/>
                     <CheckBox x:Name="ChkAutoHideOnTrack" Content="上赛道自动隐藏" IsChecked="True" FontSize="11.5"
                               Checked="ChkAutoHideOnTrack_Changed" Unchecked="ChkAutoHideOnTrack_Changed"/>
                 </DockPanel>
