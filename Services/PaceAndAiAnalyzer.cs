@@ -43,8 +43,8 @@ public sealed class SessionAiDifficultyRow
     public string AdviceColorHex { get; init; } = "#34D399";
 
     public string UsedAiStrengthInput { get; set; } = string.Empty;
-    public string UsedAiStrengthDisplay => IsManualAiStrength ? $"{UsedAiStrength}% (手填)" : $"{UsedAiStrength}%";
-    public string UsedAiStrengthColorHex => IsManualAiStrength ? "#FBBF24" : "#93C5FD";
+    public string UsedAiStrengthDisplay => $"{UsedAiStrength}%";
+    public string UsedAiStrengthColorHex => "#93C5FD";
     public string PlayerBestText => RaceSessionResult.FormatLapTime(PlayerBestSeconds);
     public string AiTop3Text => RaceSessionResult.FormatLapTime(AiTop3Seconds);
     public string AiMedianText => RaceSessionResult.FormatLapTime(AiMedianSeconds);
@@ -100,6 +100,11 @@ public static class PaceAndAiAnalyzer
         (["barcelona", "catalunya", "巴塞罗那"], 93.0, 98.0, 106.0),
         (["paul ricard", "保罗里卡德"], 103.5, 108.5, 117.5)
     ];
+
+    public static string GetSessionKey(RaceSessionResult s)
+        => !string.IsNullOrWhiteSpace(s.FileName)
+            ? s.FileName
+            : $"{s.SessionTimeText}|{s.TrackName}";
 
     public static PaceAndAiSummary Analyze(
         IEnumerable<TrackCarPb> pbs,
@@ -185,9 +190,7 @@ public static class PaceAndAiAnalyzer
             double aiMedian = s.SameClassAiMedianLapSeconds!.Value;
             double aiTop3 = s.SameClassAiTop3AvgSeconds!.Value;
 
-            string sessionKey = !string.IsNullOrWhiteSpace(s.FileName)
-                ? s.FileName
-                : $"{s.SessionTimeText}|{s.TrackName}";
+            string sessionKey = GetSessionKey(s);
             int manualVal = 0;
             bool hasManual = sessionAiOverrides != null
                 && sessionAiOverrides.TryGetValue(sessionKey, out manualVal)

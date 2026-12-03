@@ -23,31 +23,10 @@ public partial class MainWindow
         {
             _config.CurrentAiStrengthPercent = val;
             _store.SaveConfig(_config);
+            // Existing historical sessions keep their own locked AI difficulty;
+            // only refresh overall comment / future sessions will inherit the new value.
             RefreshPaceAndAiAnalysis();
         }
-    }
-
-    private void SyncGameAiStrength_Click(object sender, RoutedEventArgs e)
-    {
-        int? gameAi = LmuPathDetector.TryReadGameAiStrength(_config.LmuGamePath);
-        if (!gameAi.HasValue)
-        {
-            MessageBox.Show(
-                "未能在 UserData\\player\\player.JSON 中读取到 AI 强度设置。\n请确认游戏路径正确，或在游戏单机模式里调整过一次 AI 难度。",
-                "未读取到 AI 强度",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-            return;
-        }
-
-        _config.CurrentAiStrengthPercent = gameAi.Value;
-        _store.SaveConfig(_config);
-        _isInitializing = true;
-        TxtCurrentAiStrength.Text = gameAi.Value.ToString(CultureInfo.InvariantCulture);
-        _isInitializing = false;
-        RefreshPaceAndAiAnalysis();
-
-        MessageBox.Show($"已从游戏配置同步当前 AI 强度：{gameAi.Value}%", "同步成功", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void GridAiSessions_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
@@ -65,7 +44,7 @@ public partial class MainWindow
 
         if (string.IsNullOrEmpty(raw))
         {
-            _config.SessionAiStrengthOverrides.Remove(row.SessionKey);
+            _config.SessionAiStrengthOverrides[row.SessionKey] = Math.Clamp(_config.CurrentAiStrengthPercent, 70, 120);
         }
         else if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int val) && val is >= 70 and <= 120)
         {
@@ -73,7 +52,7 @@ public partial class MainWindow
         }
         else
         {
-            MessageBox.Show("请输入 70 ~ 120 之间的整数 AI 强度百分比（留空则恢复使用默认 AI 强度）。", "格式提醒", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("请输入 70 ~ 120 之间的整数 AI 难度百分比。", "格式提醒", MessageBoxButton.OK, MessageBoxImage.Warning);
             e.Cancel = true;
             return;
         }
@@ -84,9 +63,16 @@ public partial class MainWindow
 
     private void ResetManualAiOverrides_Click(object sender, RoutedEventArgs e)
     {
-        if (_config.SessionAiStrengthOverrides == null || _config.SessionAiStrengthOverrides.Count == 0)
+        int currentAi = Math.Clamp(_config.CurrentAiStrengthPercent, 70, 120);
+        var confirm = MessageBox.Show(
+            $"确定要把下方所有历史单机场次的「本场 AI %」全部重置为 {currentAi}% 吗？",
+            "批量重置确认",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes)
             return;
 
+        _config.SessionAiStrengthOverrides ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         _config.SessionAiStrengthOverrides.Clear();
         _store.SaveConfig(_config);
         RefreshPaceAndAiAnalysis();
@@ -95,6 +81,28 @@ public partial class MainWindow
     private void RefreshPaceAndAiAnalysis()
     {
         int currentAi = Math.Clamp(_config.CurrentAiStrengthPercent, 70, 120);
+        _config.SessionAiStrengthOverrides ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        // Lock AI difficulty snapshot for any newly discovered offline AI session so later
+        // edits to "AI 难度(手动填写)" never mutate historical sessions!
+        bool lockedNewSession = false;
+        foreach (var s in _validSessions.Where(x => !x.IsDedicatedServer
+                                                    && x.BestLapSeconds is > 10
+                                                    && x.SameClassAiCount >= 2
+                                                    && x.SameClassAiMedianLapSeconds is > 10
+                                                    && x.SameClassAiTop3AvgSeconds is > 10))
+        {
+            string key = PaceAndAiAnalyzer.GetSessionKey(s);
+            if (!_config.SessionAiStrengthOverrides.ContainsKey(key))
+            {
+                _config.SessionAiStrengthOverrides[key] = currentAi;
+                lockedNewSession = true;
+            }
+        }
+
+        if (lockedNewSession)
+            _store.SaveConfig(_config);
+
         var summary = PaceAndAiAnalyzer.Analyze(_allPbs, _validSessions, currentAi, _config.SessionAiStrengthOverrides);
 
         TxtPaceOverallTier.Text = summary.OverallTierLabel;
@@ -111,7 +119,7 @@ public partial class MainWindow
         GridAiSessions.ItemsSource = summary.AiSessions;
 
         if (BtnResetManualAiOverrides != null)
-            BtnResetManualAiOverrides.IsEnabled = _config.SessionAiStrengthOverrides?.Count > 0;
+            BtnResetManualAiOverrides.IsEnabled = summary.AiSessions.Count > 0;
     }
 
 }
