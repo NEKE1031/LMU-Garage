@@ -550,20 +550,21 @@
                     <DataGrid x:Name="GridPbList" Visibility="Visible" MouseDoubleClick="GridPbList_MouseDoubleClick"
                               ToolTip="双击任意一行，直接跳转查看该最佳单圈的详细数据">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="190" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                        <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                        <DataGridTextColumn Header="组别" Binding="{Binding CarClass}" Width="80"/>
-                        <DataGridTextColumn Header="个人最快圈 (双击看明细)" Binding="{Binding BestLapText}" Width="165">
+                        <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="140" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                        <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" MinWidth="170" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                        <DataGridTextColumn Header="组别" Binding="{Binding CarClass}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                        <DataGridTextColumn Header="个人最快圈 (双击看明细)" Binding="{Binding BestLapText}" Width="Auto" MinWidth="160">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="#34D399"/>
                                     <Setter Property="FontWeight" Value="Bold"/>
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="场次" Binding="{Binding SessionCount}" Width="70"/>
-                        <DataGridTextColumn Header="有效圈数" Binding="{Binding TotalValidLaps}" Width="85"/>
-                        <DataGridTextColumn Header="创造时间" Binding="{Binding AchievedAtText}" Width="140"/>
+                        <DataGridTextColumn Header="场次" Binding="{Binding SessionCount}" Width="Auto" MinWidth="58" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                        <DataGridTextColumn Header="有效圈数" Binding="{Binding TotalValidLaps}" Width="Auto" MinWidth="76" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                        <DataGridTextColumn Header="创造时间" Binding="{Binding AchievedAtText}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                     </DataGrid.Columns>
                     </DataGrid>
                 </Border>
@@ -579,14 +580,14 @@
                     <Border Grid.Row="0" Style="{StaticResource TableContainerStyle}">
                         <DataGrid x:Name="GridSessions" SelectionChanged="GridSessions_SelectionChanged">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="时间" Binding="{Binding SessionTimeText}" Width="135"/>
-                                <DataGridTextColumn Header="类型" Binding="{Binding SessionType}" Width="78"/>
-                                <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="170" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="名次" Binding="{Binding PositionText}" Width="82"/>
-                                <DataGridTextColumn Header="最快圈" Binding="{Binding BestLapText}" Width="105"/>
-                                <DataGridTextColumn Header="理论最快" Binding="{Binding TheoreticalBestText}" Width="105"/>
-                                <DataGridTextColumn Header="有效/总圈" Width="85">
+                                <DataGridTextColumn Header="时间" Binding="{Binding SessionTimeText}" Width="Auto" MinWidth="122" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="类型" Binding="{Binding SessionType}" Width="Auto" MinWidth="68" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="130" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" MinWidth="165" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="名次" Binding="{Binding PositionText}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="最快圈" Binding="{Binding BestLapText}" Width="Auto" MinWidth="88" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="理论最快" Binding="{Binding TheoreticalBestText}" Width="Auto" MinWidth="88" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="有效/总圈" Width="Auto" MinWidth="78" ElementStyle="{StaticResource WrapCellTextStyle}">
                                     <DataGridTextColumn.Binding>
                                         <MultiBinding StringFormat="{}{0}/{1}">
                                             <Binding Path="ValidLaps"/>
@@ -594,7 +595,7 @@
                                         </MultiBinding>
                                     </DataGridTextColumn.Binding>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="碰撞次数" Binding="{Binding IncidentCount}" Width="75"/>
+                                <DataGridTextColumn Header="碰撞次数" Binding="{Binding IncidentCount}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
@@ -734,12 +735,12 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="轮胎" Binding="{Binding Compound}" Width="72"/>
-                                    <DataGridTextColumn Header="本圈油耗" Binding="{Binding FuelUsedPercent}" Width="78"/>
-                                    <DataGridTextColumn Header="剩余油量" Binding="{Binding FuelPercent}" Width="78"/>
-                                    <DataGridTextColumn Header="本圈耗 VE" Binding="{Binding VeUsedPercent}" Width="82"/>
-                                    <DataGridTextColumn Header="剩余 VE" Binding="{Binding VePercent}" Width="78"/>
-                                    <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="*"/>
+                                    <DataGridTextColumn Header="轮胎" Binding="{Binding Compound}" Width="Auto" MinWidth="68" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="本圈油耗" Binding="{Binding FuelUsedPercent}" Width="Auto" MinWidth="76" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="剩余油量" Binding="{Binding FuelPercent}" Width="Auto" MinWidth="76" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="本圈耗 VE" Binding="{Binding VeUsedPercent}" Width="Auto" MinWidth="82" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="剩余 VE" Binding="{Binding VePercent}" Width="Auto" MinWidth="74" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="*" MinWidth="76" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 </DataGrid.Columns>
                                 </DataGrid>
                             </Border>
@@ -892,9 +893,11 @@
                             <DockPanel Margin="0,0,0,6">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                                     <TextBlock Text="默认 AI 强度:" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox x:Name="TxtCurrentAiStrength" Width="56" Text="95" TextAlignment="Center" FontWeight="Bold"
+                                    <TextBox x:Name="TxtCurrentAiStrength" Width="62" Padding="4,5" Text="95" TextAlignment="Center" FontWeight="Bold"
                                              TextChanged="CurrentAiStrength_Changed" ToolTip="未单独手填的场次将按此默认 AI 强度（70~120）计算；你也可以在下方表格逐场双击修改"/>
-                                    <TextBlock Text="%" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                    <TextBlock Text="%" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="4,0,6,0"/>
+                                    <Button Content="🎮 同步游戏" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" FontSize="11.5" Click="SyncGameAiStrength_Click"
+                                            ToolTip="直接从 UserData\player\player.JSON 读取你当前在 LMU 游戏里设置的 AI 强度"/>
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="🤖 单机 AI 难度智能推荐" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
@@ -919,7 +922,8 @@
                                 <DataGridTextColumn Header="我的 PB" Binding="{Binding PlayerPbText}" Width="Auto" MinWidth="84" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="100% 标杆" Binding="{Binding ReferenceText}" Width="Auto" MinWidth="86" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="差距" Binding="{Binding DeltaText}" Width="Auto" MinWidth="74" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="实力 %" Binding="{Binding PacePercentText}" Width="Auto" MinWidth="74" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="PB 实力 %" Binding="{Binding PacePercentText}" Width="Auto" MinWidth="82" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="均速实力 %" Binding="{Binding AvgPacePercentText}" Width="Auto" MinWidth="86" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTemplateColumn Header="实力段位" Width="Auto" MinWidth="128">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -1425,11 +1429,11 @@
                     <Border Style="{StaticResource TableContainerStyle}">
                         <DataGrid x:Name="GridBackups">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="备份时间" Binding="{Binding CreatedAtText}" Width="160"/>
-                                <DataGridTextColumn Header="备注" Binding="{Binding Note}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="备份范围" Binding="{Binding ScopeText}" Width="160" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="文件数" Binding="{Binding FileCount}" Width="75"/>
-                                <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" Width="90"/>
+                                <DataGridTextColumn Header="备份时间" Binding="{Binding CreatedAtText}" Width="Auto" MinWidth="148" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="备注" Binding="{Binding Note}" Width="*" MinWidth="150" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="备份范围" Binding="{Binding ScopeText}" Width="Auto" MinWidth="140" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="文件数" Binding="{Binding FileCount}" Width="Auto" MinWidth="68" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" Width="Auto" MinWidth="82" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
@@ -1442,8 +1446,8 @@
                         <Border Style="{StaticResource TableContainerStyle}">
                             <DataGrid x:Name="GridPlugins" Height="110">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="插件文件名" Binding="{Binding FileName}" Width="280" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                    <DataGridTextColumn Header="用途说明" Binding="{Binding SourceHint}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="插件文件名" Binding="{Binding FileName}" Width="Auto" MinWidth="220" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                    <DataGridTextColumn Header="用途说明" Binding="{Binding SourceHint}" Width="*" MinWidth="200" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>

@@ -111,4 +111,64 @@ public static class LmuPathDetector
 
         return null;
     }
+
+    /// <summary>
+    /// Reads the player's current offline AI Strength setting from UserData\player\player.JSON (read-only).
+    /// </summary>
+    public static int? TryReadGameAiStrength(string? lmuGamePath)
+    {
+        if (string.IsNullOrWhiteSpace(lmuGamePath))
+            return null;
+
+        var playerJsonPath = Path.Combine(lmuGamePath, "UserData", "player", "player.JSON");
+        if (!File.Exists(playerJsonPath))
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(playerJsonPath));
+            double? raw = FindNumericPropertyRecursive(doc.RootElement, "AI Strength")
+                          ?? FindNumericPropertyRecursive(doc.RootElement, "AI Driver Strength");
+            if (!raw.HasValue)
+                return null;
+
+            double val = raw.Value;
+            // Some configs store 0.95 instead of 95
+            if (val > 0.5 && val <= 1.5)
+                val *= 100.0;
+
+            int rounded = (int)Math.Round(val);
+            return rounded is >= 70 and <= 120 ? rounded : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static double? FindNumericPropertyRecursive(JsonElement element, string targetName)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in element.EnumerateObject())
+            {
+                if (prop.Name.Equals(targetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetDouble(out double d))
+                        return d;
+                    if (prop.Value.ValueKind == JsonValueKind.String
+                        && double.TryParse(prop.Value.GetString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double ds))
+                        return ds;
+                }
+
+                if (prop.Value.ValueKind == JsonValueKind.Object)
+                {
+                    var nested = FindNumericPropertyRecursive(prop.Value, targetName);
+                    if (nested.HasValue)
+                        return nested;
+                }
+            }
+        }
+        return null;
+    }
 }

@@ -8,8 +8,10 @@ public sealed class TrackPaceRatingRow
     public string CarName { get; init; } = string.Empty;
     public string CarClassLabel { get; init; } = string.Empty;
     public double PlayerPbSeconds { get; init; }
+    public double? PlayerAvgSeconds { get; init; }
     public double ReferenceSeconds { get; init; }
     public double PacePercent { get; init; }
+    public double? AvgPacePercent { get; init; }
     public string TierLabel { get; init; } = string.Empty;
     public string TierColorHex { get; init; } = "#94A3B8";
     public int SessionCount { get; init; }
@@ -18,6 +20,7 @@ public sealed class TrackPaceRatingRow
     public string ReferenceText => RaceSessionResult.FormatLapTime(ReferenceSeconds);
     public string DeltaText => $"+{(PlayerPbSeconds - ReferenceSeconds):F3}s";
     public string PacePercentText => $"{PacePercent:F2}%";
+    public string AvgPacePercentText => AvgPacePercent.HasValue ? $"{AvgPacePercent.Value:F2}%" : "-";
 }
 
 public sealed class SessionAiDifficultyRow
@@ -67,9 +70,21 @@ public sealed class PaceAndAiSummary
 
 public static class PaceAndAiAnalyzer
 {
-    // Reference 100% alien pace (in seconds) per track keyword & normalized class
+    // Reference 100% alien pace (in seconds) per track layout keyword & normalized class.
+    // Specific track variants MUST come before their parent standard GP layouts!
     private static readonly (string[] TrackKeywords, double HypercarSec, double Lmp2Sec, double Gt3Sec)[] ReferenceTable =
     [
+        // Specific alternate layouts first
+        (["curva grande"], 89.0, 93.5, 102.0),
+        (["bahrain outer", "outer circuit"], 58.0, 61.5, 67.5),
+        (["bahrain endurance", "endurance circuit"], 115.5, 121.5, 130.0),
+        (["bahrain paddock", "paddock circuit"], 79.0, 83.5, 90.0),
+        (["fuji classic"], 85.0, 89.5, 97.0),
+        (["mulsanne"], 192.5, 201.5, 221.5),
+        (["sebring school", "school circuit"], 60.0, 63.5, 69.5),
+        (["cota national", "national circuit"], 74.0, 78.5, 85.0),
+
+        // Standard WEC / GP layouts
         (["monza", "蒙扎"], 94.5, 99.0, 107.5),
         (["spa", "斯帕"], 120.5, 126.5, 136.5),
         (["le mans", "lemans", "sarthe", "勒芒"], 204.5, 213.5, 233.5),
@@ -93,18 +108,33 @@ public static class PaceAndAiAnalyzer
         IReadOnlyDictionary<string, int>? sessionAiOverrides = null)
     {
         currentAiStrengthPercent = Math.Clamp(currentAiStrengthPercent, 70, 120);
+        var sessionList = validSessions.ToList();
 
-        // 1. Track x Class Pace Ratings
+        // 1. Track x Class Pace Ratings (PB % + Consistent Average Pace %)
         var ratings = new List<TrackPaceRatingRow>();
         foreach (var pb in pbs)
         {
             var normClass = NormalizeClass(pb.CarClass, pb.CarName);
-            double? refSec = LookupReferenceSeconds(pb.TrackName, normClass);
+            string layoutHint = $"{pb.TrackName} {pb.BestSession?.TrackEvent}";
+            double? refSec = LookupReferenceSeconds(layoutHint, normClass);
             if (!refSec.HasValue || refSec.Value <= 10)
                 continue;
 
             double pct = (pb.BestLapSeconds / refSec.Value) * 100.0;
             var (tier, color) = ClassifyTier(pct);
+
+            // Compute consistent race/stint average lap (filter out outliers > PB * 1.08 or pit laps)
+            double maxCleanLap = pb.BestLapSeconds * 1.08;
+            var cleanLaps = sessionList
+                .Where(s => s.TrackName.Equals(pb.TrackName, StringComparison.OrdinalIgnoreCase)
+                            && s.CarName.Equals(pb.CarName, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(s => s.Laps)
+                .Where(l => !l.IsPitLap && l.LapTimeSeconds is > 10 && l.LapTimeSeconds.Value <= maxCleanLap)
+                .Select(l => l.LapTimeSeconds!.Value)
+                .ToList();
+
+            double? avgSec = cleanLaps.Count >= 3 ? cleanLaps.Average() : null;
+            double? rowAvgPct = avgSec.HasValue ? (avgSec.Value / refSec.Value) * 100.0 : null;
 
             ratings.Add(new TrackPaceRatingRow
             {
@@ -112,8 +142,10 @@ public static class PaceAndAiAnalyzer
                 CarName = pb.CarName,
                 CarClassLabel = normClass,
                 PlayerPbSeconds = pb.BestLapSeconds,
+                PlayerAvgSeconds = avgSec,
                 ReferenceSeconds = refSec.Value,
                 PacePercent = pct,
+                AvgPacePercent = rowAvgPct,
                 TierLabel = tier,
                 TierColorHex = color,
                 SessionCount = pb.SessionCount
@@ -141,7 +173,7 @@ public static class PaceAndAiAnalyzer
         const double PctLapPerAiPoint = 0.22;
         var aiRows = new List<SessionAiDifficultyRow>();
 
-        foreach (var s in validSessions
+        foreach (var s in sessionList
             .Where(x => !x.IsDedicatedServer
                         && x.BestLapSeconds is > 10
                         && x.SameClassAiCount >= 2
