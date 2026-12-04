@@ -1,3 +1,6 @@
+using System.Windows.Media;
+using LMUGarage.Services;
+
 namespace LMUGarage.Models;
 
 public sealed class RaceSessionResult
@@ -70,6 +73,7 @@ public sealed class RaceSessionResult
     public string PositionText => FinishPosition.HasValue && TotalDrivers > 0
         ? $"P{FinishPosition.Value} / {TotalDrivers}"
         : "-";
+    public ImageSource ManufacturerIcon => ManufacturerBadgeCatalog.GetIcon(CarName);
 
     public static string FormatLapTime(double? seconds)
     {
@@ -118,6 +122,7 @@ public sealed class TrackCarPb
     public DateTime AchievedAt { get; set; }
     public RaceSessionResult? BestSession { get; set; }
     public LapRecord? BestLap { get; set; }
+    public ImageSource ManufacturerIcon => ManufacturerBadgeCatalog.GetIcon(CarName);
 
     public string BestLapText => RaceSessionResult.FormatLapTime(BestLapSeconds);
     public string AchievedAtText => AchievedAt.ToString("yyyy-MM-dd HH:mm");

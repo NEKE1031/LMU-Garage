@@ -1,3 +1,4 @@
+using System.Windows.Media;
 using LMUGarage.Models;
 
 namespace LMUGarage.Services;
@@ -21,6 +22,7 @@ public sealed class TrackPaceRatingRow
     public string DeltaText => $"+{(PlayerPbSeconds - ReferenceSeconds):F3}s";
     public string PacePercentText => $"{PacePercent:F2}%";
     public string AvgPacePercentText => AvgPacePercent.HasValue ? $"{AvgPacePercent.Value:F2}%" : "-";
+    public ImageSource ManufacturerIcon => ManufacturerBadgeCatalog.GetIcon(CarName);
 }
 
 public sealed class SessionAiDifficultyRow
@@ -45,6 +47,27 @@ public sealed class SessionAiDifficultyRow
     public string UsedAiStrengthInput { get; set; } = string.Empty;
     public string UsedAiStrengthDisplay => $"{UsedAiStrength}%";
     public string UsedAiStrengthColorHex => "#93C5FD";
+    public string SessionShortBadge => SessionType switch
+    {
+        var s when s.Contains("正赛") => "正",
+        var s when s.Contains("排位") => "排",
+        var s when s.Contains("热身") => "热",
+        _ => "练"
+    };
+    public string SessionBadgeBgHex => SessionShortBadge switch
+    {
+        "正" => "#3A1523",
+        "排" => "#2A1A3D",
+        "热" => "#332412",
+        _ => "#162C3D"
+    };
+    public string SessionBadgeFgHex => SessionShortBadge switch
+    {
+        "正" => "#FB7185",
+        "排" => "#C084FC",
+        "热" => "#FBBF24",
+        _ => "#38BDF8"
+    };
     public string PlayerBestText => RaceSessionResult.FormatLapTime(PlayerBestSeconds);
     public string AiTop3Text => RaceSessionResult.FormatLapTime(AiTop3Seconds);
     public string AiMedianText => RaceSessionResult.FormatLapTime(AiMedianSeconds);

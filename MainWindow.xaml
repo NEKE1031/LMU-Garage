@@ -113,7 +113,7 @@
                                         <TextBlock x:Name="HomeWelcomeUserText" Text="LMU 车手" FontSize="24" FontWeight="Bold" Foreground="#FBBF24" Margin="2,0,0,0"
                                                    Cursor="Hand" MouseLeftButtonUp="GoToSettings_Click" ToolTip="点击可自定义你的专属车手称呼"/>
                                         <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="v1.3.2" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                            <TextBlock Text="v1.3.3" FontSize="11.5" FontWeight="Bold" Foreground="#FDA4AF"/>
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="专为 Le Mans Ultimate 中文玩家打造的轻量赛前 / 赛后工具箱：调校对比与编辑、油量/VE 策略计算与手感听诊、个人 PB 成绩单与分享卡片、设置防丢保险箱及游戏内悬浮说明。"
@@ -551,7 +551,20 @@
                               ToolTip="双击任意一行，直接跳转查看该最佳单圈的详细数据">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="140" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                        <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" MinWidth="170" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                        <DataGridTemplateColumn Header="车型" Width="*" MinWidth="185" IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Image Grid.Column="0" Source="{Binding ManufacturerIcon}" Width="18" Height="18" Margin="0,0,7,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding CarName}" Style="{StaticResource WrapCellTextStyle}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="组别" Binding="{Binding CarClass}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                         <DataGridTextColumn Header="个人最快圈 (双击看明细)" Binding="{Binding BestLapText}" Width="Auto" MinWidth="160">
                             <DataGridTextColumn.ElementStyle>
@@ -583,7 +596,20 @@
                                 <DataGridTextColumn Header="时间" Binding="{Binding SessionTimeText}" Width="Auto" MinWidth="122" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="类型" Binding="{Binding SessionType}" Width="Auto" MinWidth="68" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="130" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" MinWidth="165" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTemplateColumn Header="车型" Width="*" MinWidth="185" IsReadOnly="True">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Image Grid.Column="0" Source="{Binding ManufacturerIcon}" Width="18" Height="18" Margin="0,0,7,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding CarName}" Style="{StaticResource WrapCellTextStyle}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="名次" Binding="{Binding PositionText}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="最快圈" Binding="{Binding BestLapText}" Width="Auto" MinWidth="88" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="理论最快" Binding="{Binding TheoreticalBestText}" Width="Auto" MinWidth="88" ElementStyle="{StaticResource WrapCellTextStyle}"/>
@@ -831,7 +857,20 @@
                                 <DataGridTextColumn Header="时间" Binding="{Binding SessionTimeText}" Width="140"/>
                                 <DataGridTextColumn Header="类型" Binding="{Binding SessionType}" Width="85"/>
                                 <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="180" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTemplateColumn Header="车型" Width="*" MinWidth="180" IsReadOnly="True">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Image Grid.Column="0" Source="{Binding ManufacturerIcon}" Width="18" Height="18" Margin="0,0,7,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding CarName}" Style="{StaticResource WrapCellTextStyle}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="名次" Binding="{Binding PositionText}" Width="85"/>
                                 <DataGridTextColumn Header="有效/总圈" Width="90">
                                     <DataGridTextColumn.Binding>
@@ -915,7 +954,20 @@
                         <DataGrid x:Name="GridTrackPaceRatings">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="130" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="车型" Binding="{Binding CarName}" Width="*" MinWidth="160" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTemplateColumn Header="车型" Width="*" MinWidth="185" IsReadOnly="True">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Image Grid.Column="0" Source="{Binding ManufacturerIcon}" Width="18" Height="18" Margin="0,0,7,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding CarName}" Style="{StaticResource WrapCellTextStyle}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="组别" Binding="{Binding CarClassLabel}" Width="Auto" MinWidth="76" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="我的 PB" Binding="{Binding PlayerPbText}" Width="Auto" MinWidth="84" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTextColumn Header="100% 标杆" Binding="{Binding ReferenceText}" Width="Auto" MinWidth="86" ElementStyle="{StaticResource WrapCellTextStyle}"/>
@@ -946,7 +998,24 @@
                         <DataGrid x:Name="GridAiSessions" IsReadOnly="False" CellEditEnding="GridAiSessions_CellEditEnding">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="时间" Binding="{Binding SessionTimeText}" Width="Auto" MinWidth="118" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
-                                <DataGridTextColumn Header="赛道" Binding="{Binding TrackName}" Width="Auto" MinWidth="115" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
+                                <DataGridTemplateColumn Header="赛道" Width="Auto" MinWidth="140" IsReadOnly="True">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="{Binding SessionBadgeBgHex}" BorderBrush="{Binding SessionBadgeFgHex}" BorderThickness="1"
+                                                        CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                        ToolTip="{Binding SessionType}">
+                                                    <TextBlock Text="{Binding SessionShortBadge}" FontSize="11" FontWeight="Bold" Foreground="{Binding SessionBadgeFgHex}"/>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="{Binding TrackName}" Style="{StaticResource WrapCellTextStyle}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="组别" Binding="{Binding CarClassLabel}" Width="Auto" MinWidth="68" IsReadOnly="True" ElementStyle="{StaticResource WrapCellTextStyle}"/>
                                 <DataGridTemplateColumn Header="本场 AI %" Width="Auto" MinWidth="88" IsReadOnly="False">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -1232,6 +1301,7 @@
                             <TextBlock DockPanel.Dock="Top" Text="点选你的车出现的手感症状：" FontSize="13.5" FontWeight="Bold" Foreground="White" Margin="4,2,4,10"/>
                             <ListBox x:Name="ListDiagnosisSymptoms" Background="Transparent" BorderThickness="0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.CanContentScroll="False"
                                      SelectionChanged="DiagnosisSymptom_SelectionChanged">
                                 <ListBox.ItemContainerStyle>
                                     <Style TargetType="ListBoxItem">
@@ -1527,7 +1597,7 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="关于「LMU 车库管家」" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
                                     <Border Background="#26E11D48" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="5" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="v1.3.2" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
+                                        <TextBlock Text="v1.3.3" FontSize="11" FontWeight="Bold" Foreground="#FDA4AF"/>
                                     </Border>
                                 </StackPanel>
                             </DockPanel>

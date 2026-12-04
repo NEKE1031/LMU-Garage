@@ -523,6 +523,20 @@ public static class RaceStrategyCatalog
             },
             new()
             {
+                Id = "brake_light_spin",
+                Phase = "刹车",
+                Title = "轻刹 / 带刹入弯时突然 Spin（甩尾失控）",
+                Summary = "并不是全力重刹，而是只轻踩 15%~40% 刹车或开始带刹转向的瞬间，车尾突然失控打转 Spin。",
+                Steps =
+                [
+                    new() { Priority = 1, GarageTab = "轮胎和刹车", ParamName = "刹车动态迁移 (Brake Migration) / 刹车平衡", ActionBadge = "降低迁移量 + 平衡前移 +0.5% ~ +1.5%", Explanation = "LMU 里轻刹阶段一旦 Brake Migration（低压回移）过大，低压刹车时制动力会明显偏向后轮，叠加转向侧向力瞬间引发后轮锁死 Spin！先降 Migration 并略微前移 Brake Bias 效果最立竿见影。", SideEffect = "入弯极限转向灵敏度会略降，换来极高的车尾安全感。" },
+                    new() { Priority = 2, GarageTab = "动力总成", ParamName = "差速器滑行锁止 / 预载 (Diff Coast / Preload)", ActionBadge = "调高 +1 ~ +2 档", Explanation = "轻刹松油时后轮承受反向扭矩，差速器 Coast 锁止过低会让内外后轮转速瞬间失衡导致打转；调高 Coast / Preload 可像轨道一样稳住车尾。", SideEffect = "调太高会在极慢发卡弯带刹时轻微推头。" },
+                    new() { Priority = 3, GarageTab = "动力总成", ParamName = "动能回收 / 降档节奏 (Regen / 发动机制动)", ActionBadge = "调弱 Regen -1 ~ -2 档 / 延后降档", Explanation = "Hypercar 的低刹车压力区间仍可能叠加较强的电机回收，且转向角较大时过早连降两档会用发动机制动直接把后轮拽死！调弱回收并在直线末端完成主要降档。", SideEffect = "略微减少回收能量，需注意长距离 VE 分配。" },
+                    new() { Priority = 4, GarageTab = "悬架", ParamName = "后防倾杆 / 后车身高度", ActionBadge = "后防倾杆调软 -1 ~ -2 档或降后车高 1mm", Explanation = "减轻轻刹重心前移时后轴的瞬间卸荷，让后轮在带刹转向阶段保住机械与空力抓地力。", SideEffect = "长弯弯中可能会略微偏向温和推头。" }
+                ]
+            },
+            new()
+            {
                 Id = "kerb_bounce",
                 Phase = "路肩",
                 Title = "压路肩弹跳失控 / 颠簸赛道抓不住地",
@@ -558,6 +572,19 @@ public static class RaceStrategyCatalog
                     new() { Priority = 1, GarageTab = "轮胎和刹车", ParamName = "轮胎配方 / 胎压", ActionBadge = "换硬一档配方或微降胎压", Explanation = "软胎在高温赛道长距离极易过热，正赛优先选 Medium 中性胎；微降 2~4 kPa 胎压也有助降温。", SideEffect = "中性胎/硬胎暖胎需要多跑 1~2 圈。" },
                     new() { Priority = 2, GarageTab = "轮胎和刹车", ParamName = "刹车散热口 (Brake Ducts)", ActionBadge = "开大 +1 ~ +2 档", Explanation = "刹车盘的高温会直接传导进轮毂烤热轮胎！开大散热口能有效给胎核降温。", SideEffect = "极速略降约 1~2 km/h。" },
                     new() { Priority = 3, GarageTab = "悬架", ParamName = "倾角与前束 + 驾驶节奏", ActionBadge = "减小极端倾角 / 避免过度推头滑移", Explanation = "入弯推头猛打方向搓前胎、或出弯空转搓后胎是升温元凶；温和顺滑转向配合适当加高 TC 可大幅延长轮胎寿命。", SideEffect = "无明显负面影响，耐力赛综合节奏反而更快。" }
+                ]
+            },
+            new()
+            {
+                Id = "tire_cold_warmup",
+                Phase = "轮胎",
+                Title = "冷胎难暖 / 胎温始终起不来抓地差",
+                Summary = "跑了 2~3 圈轮胎依然发蓝（< 65°C），刹车和出弯像在冰面上开一样没信心。",
+                Steps =
+                [
+                    new() { Priority = 1, GarageTab = "驾驶操作", ParamName = "刹车导热暖胎法（直道轻带刹）", ActionBadge = "直道边给油边轻踩 20% 刹车", Explanation = "LMU 中刹车盘热量向轮毂传导是核心暖胎来源！出站圈在安全直道轻拖 2~3 秒刹车把刹车盘拉热（400°C+），配合干脆的直线重刹与线性出弯，比盲目猛蛇行快得多且不伤胎。", SideEffect = "注意看后视镜避开后车，避免刹车过热。" },
+                    new() { Priority = 2, GarageTab = "轮胎和刹车", ParamName = "刹车散热口 (Brake Ducts)", ActionBadge = "关小 -1 ~ -2 档", Explanation = "低温赛道或夜间赛关小散热口，减少冷风直吹刹车盘，让轮毂持续把热量传递给胎核，同时还能白嫖 1~2 km/h 直道尾速。", SideEffect = "长直道末段重刹需留意刹车盘是否报警过热。" },
+                    new() { Priority = 3, GarageTab = "悬架", ParamName = "胎压与前后前束 (Toe)", ActionBadge = "检查胎压不过高 / 略增前束角", Explanation = "冷胎胎压过高会缩小接地面积导致胎面吃不到热量；适当降低冷胎胎压 2~4 kPa 或略微增加前束角度可加快胎面生热。", SideEffect = "前束增大会略微增加长直道阻力与磨损。" }
                 ]
             }
         };
@@ -646,12 +673,21 @@ public static class RaceStrategyCatalog
         {
             new()
             {
-                Icon = "❄",
-                CategoryTag = "冷胎暖胎",
+                Icon = "🔥",
+                CategoryTag = "高效暖胎",
                 AccentColorHex = "#38BDF8",
                 CardBgHex = "#121D2B",
-                Title = "无暖胎毯（Cold Tires）出站守则",
-                Body = "遵循真实 WEC 规则，LMU 取消了暖胎毯。排位赛/正赛出站时轮胎只有环境温度（约 20~35°C）。出站圈不要盲目左右猛蛇行，平稳大力直线加速 + 线性渐进刹车，利用刹车盘热量传导进轮毂是最高效、最安全的暖胎方法。"
+                Title = "无暖胎毯（Cold Tires）高效暖胎实操指南",
+                Body = "遵循真实 WEC 规则，LMU 取消了暖胎毯，出站时轮胎只有环境温度（20~35°C）。最有效的暖胎方式是「轮毂导热 + 纵向载荷」：① 编队圈/出站圈在直道安全处边轻给油边轻踩 15%~25% 刹车拖热刹车盘，把热量从轮毂传进胎核；② 弯前用线性渐进的直线重刹压前胎、平稳加速压后胎；③ 低温夜赛可把刹车散热口（Brake Ducts）关小 1~2 档。切忌盲目大幅左右蛇行，不仅升温慢，还会搓坏胎面或原地 Spin。"
+            },
+            new()
+            {
+                Icon = "🧊",
+                CategoryTag = "降温保胎",
+                AccentColorHex = "#34D399",
+                CardBgHex = "#10241E",
+                Title = "轮胎过热降温 & 耐力赛长距离保胎技巧",
+                Body = "当胎面冲破 100°C 发红或需要一套胎跑双 Stint（两箱油不换胎）时：① 早收油滑行（Lift & Coast）：直道末段提前 30~50 米松油，既省油/VE 又大幅降低重刹热量传导；② 严控转向角：推头时千万别越推越猛打方向（猛搓前胎瞬间飙升 15°C+），略松一点方向盘让胎面恢复滚动；③ 出弯善用高 1 档 TC 或提前升档，避免后轮空转烤后胎；④ 调校端可开大刹车散热口 +1~2 档、调低 2~4 kPa 胎压，并避开高路肩反复弹跳。"
             },
             new()
             {

@@ -402,6 +402,14 @@ public partial class MainWindow : Window
         _isInitializing = false;
 
         var args = Environment.GetCommandLineArgs();
+        int brandIdx = Array.FindIndex(args, a => a.Equals("--render-brands", StringComparison.OrdinalIgnoreCase));
+        if (brandIdx >= 0 && brandIdx + 1 < args.Length)
+        {
+            ManufacturerBadgeCatalog.RenderPreviewSheet(args[brandIdx + 1]);
+            Application.Current.Shutdown();
+            return;
+        }
+
         int capIdx = Array.FindIndex(args, a => a.Equals("--capture-docs", StringComparison.OrdinalIgnoreCase));
         if (capIdx >= 0 && capIdx + 1 < args.Length)
         {
