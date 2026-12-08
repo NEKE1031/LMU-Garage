@@ -72,6 +72,7 @@
                         <RadioButton x:Name="NavSetup" Content="🔧  调校找不同" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavResults" Content="🏁  个人成绩单" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavPaceAndAi" Content="🎯  实力与 AI 难度" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavHudCenter" Content="📡  赛中策略 HUD" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavStrategy" Content="⛽  赛前策略与诊断" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavBackup" Content="🛡️  设置保险箱" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavSettings" Content="⚙️  路径与说明" Style="{StaticResource NavButtonStyle}" Checked="Nav_Checked"/>
@@ -1050,6 +1051,151 @@
                     </DockPanel>
                 </Border>
             </Grid>
+
+            <!-- ==================== PAGE 2.8: LIVE HUD, VOICE ENGINEER & PERIPHERAL BINDING (v1.4.0) ==================== -->
+            <ScrollViewer x:Name="PageHudCenter" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,6,14">
+                    <!-- Header -->
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock Text="📡 赛中策略 HUD（进出站落点预测 · 天气与抓地力）" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="仅在进入 LMU 赛道驾驶时覆盖显示（主菜单/设置/车库/切出自动隐藏），任意模块长按左键 0.4 秒可自由拖动并保存位置，平时短按 100% 穿透不挡游戏点击"
+                                   FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,0"/>
+                    </StackPanel>
+
+                    <!-- Primary Action Bar -->
+                    <Border Style="{StaticResource CardStyle}" Padding="14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnToggleLiveHud" Content="📡 开启赛中实时 HUD" Style="{StaticResource PrimaryButtonStyle}" Padding="14,8" Margin="0,0,10,6" Click="ToggleLiveHud_Click"/>
+                                <Button x:Name="BtnToggleHudLock" Content="✋ 长按拖动：已开启 (0.4秒)" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" Margin="0,0,10,6" Click="ToggleHudLock_Click"
+                                        ToolTip="开启时：在游戏中对任意 HUD 模块长按鼠标左键 0.4 秒即可拖动位置，短按完全穿透游戏；锁定后将彻底禁止拖动"/>
+                                <Button Content="🏁 正赛预设" Style="{StaticResource SecondaryButtonStyle}" Padding="11,8" Margin="0,0,6,6" Click="HudPresetRace_Click" ToolTip="正赛模式：显示进出站落点预测与实时天气/抓地力"/>
+                                <Button Content="⚡ 排位预设" Style="{StaticResource SecondaryButtonStyle}" Padding="11,8" Margin="0,0,6,6" Click="HudPresetQualify_Click" ToolTip="排位模式：仅显示天气、湿度与赛道抓地力"/>
+                                <Button Content="🧪 练习赛预设" Style="{StaticResource SecondaryButtonStyle}" Padding="11,8" Margin="0,0,8,6" Click="HudPresetPractice_Click" ToolTip="练习赛模式：显示进出站预测与天气抓地力"/>
+                                <Button Content="↩ 重置默认布局" Style="{StaticResource SecondaryButtonStyle}" Padding="11,8" Margin="0,0,14,6" Click="ResetHudLayout_Click"/>
+                                <CheckBox x:Name="ChkHudOnlyInGame" Content="仅在进入 LMU 赛道驾驶时显示（主菜单/设置/车库/切出自动隐藏）" VerticalAlignment="Center" Margin="0,0,14,6"
+                                          Checked="HudOnlyInGame_Changed" Unchecked="HudOnlyInGame_Changed"/>
+                                <CheckBox x:Name="ChkHudAutoSwitchPreset" Content="自动识别比赛模式切换预设（练习 / 排位 / 正赛）" VerticalAlignment="Center" Margin="0,0,14,6"
+                                          Checked="HudAutoSwitchPreset_Changed" Unchecked="HudAutoSwitchPreset_Changed"/>
+                                <CheckBox x:Name="ChkHudDemoMode" Content="离线演示数据" VerticalAlignment="Center" Margin="0,0,0,6"
+                                          Checked="HudDemoMode_Changed" Unchecked="HudDemoMode_Changed"/>
+                            </WrapPanel>
+
+                            <Border Height="1" Background="#252E42" Margin="0,6,0,10"/>
+
+                            <!-- Preset Save / Load / Import / Export Bar -->
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="预设方案：" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                <ComboBox x:Name="ComboHudPresets" Width="195" Margin="0,0,8,4" VerticalAlignment="Center"
+                                          SelectionChanged="HudPresetCombo_SelectionChanged"/>
+                                <Button Content="📂 加载预设" Style="{StaticResource SecondaryButtonStyle}" Padding="10,6" Margin="0,0,10,4" Click="LoadHudPreset_Click"
+                                        ToolTip="加载左侧选中的 HUD 预设（包含模块位置、开关、全局及单面板透明度与缩放）"/>
+                                <TextBox x:Name="TxtHudPresetName" Width="145" Margin="0,0,6,4" VerticalAlignment="Center"
+                                         ToolTip="输入自定义预设名（如：勒芒夜赛），或直接保留当前名称覆盖保存"/>
+                                <Button Content="💾 保存预设" Style="{StaticResource PrimaryButtonStyle}" Padding="11,6" Margin="0,0,6,4" Click="SaveHudPreset_Click"
+                                        ToolTip="将当前 HUD 位置、模块开关、透明度与缩放保存为预设"/>
+                                <Button Content="🗑️ 删除/恢复默认" Style="{StaticResource SecondaryButtonStyle}" Padding="9,6" Margin="0,0,8,4" Click="DeleteHudPreset_Click"
+                                        ToolTip="删除自定义预设，或将已自定义的内置预设恢复为出厂默认"/>
+                                <Button Content="📤 导出" Style="{StaticResource SecondaryButtonStyle}" Padding="8,6" Margin="0,0,5,4" Click="ExportHudPreset_Click" ToolTip="将当前 HUD 预设导出为 .json 文件方便备份或发给队友"/>
+                                <Button Content="📥 导入" Style="{StaticResource SecondaryButtonStyle}" Padding="8,6" Margin="0,0,10,4" Click="ImportHudPreset_Click" ToolTip="从 .json 文件导入 HUD 预设并立即应用"/>
+                                <TextBlock x:Name="TxtHudPresetFeedback" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#34D399" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                            </WrapPanel>
+
+                            <!-- Auto-Switch Preset Mapping by Session Mode -->
+                            <WrapPanel x:Name="PanelAutoSwitchMapping" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
+                                <TextBlock Text="🔄 自动切换映射：" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                <TextBlock Text="练习赛→" FontSize="11.5" Foreground="#7DD3FC" VerticalAlignment="Center" Margin="0,0,4,4"/>
+                                <ComboBox x:Name="ComboAutoPresetPractice" Width="140" Margin="0,0,10,4" SelectionChanged="AutoPresetMapping_SelectionChanged"/>
+                                <TextBlock Text="排位赛→" FontSize="11.5" Foreground="#D8B4FE" VerticalAlignment="Center" Margin="0,0,4,4"/>
+                                <ComboBox x:Name="ComboAutoPresetQualify" Width="140" Margin="0,0,10,4" SelectionChanged="AutoPresetMapping_SelectionChanged"/>
+                                <TextBlock Text="正赛→" FontSize="11.5" Foreground="#FDA4AF" VerticalAlignment="Center" Margin="0,0,4,4"/>
+                                <ComboBox x:Name="ComboAutoPresetRace" Width="140" Margin="0,0,0,4" SelectionChanged="AutoPresetMapping_SelectionChanged"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Strategy Link Card -->
+                    <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,0,10" Background="#131C2D" BorderBrush="#283C5C">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtHudTelemetrySource" Text="⚪ 遥测待机（支持 240Hz 共享内存 / REST / 演示）" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                            </Border>
+                            <Button DockPanel.Dock="Right" Content="⛽ 前往调整赛前策略" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="10,0,0,0" Click="GoToStrategy_Click"/>
+                            <TextBlock x:Name="TxtHudLinkedStrategy" Text="已联动赛前策略..." FontSize="12.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Shared Memory Plugin Guidance Banner -->
+                    <Border x:Name="BannerSmmpGuide" Visibility="Collapsed" Background="#2B1F11" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="0,0,0,12">
+                        <TextBlock Text="💡 当前已通过 REST 接口连接 LMU，但未检测到 240Hz 共享内存（LMU_Data / SMMP）：开启游戏原生遥测输出可获得维修区限速器实时状态与原生胶面抓地力演进数据。"
+                                   FontSize="12" Foreground="#FDE68A" TextWrapping="Wrap" LineHeight="18"/>
+                    </Border>
+
+                    <!-- Two-Column Focused Settings -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- LEFT COLUMN: Global HUD Appearance -->
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="🎨 全局透明背景与缩放" FontSize="14" FontWeight="Bold" Foreground="White" Margin="0,0,0,10"/>
+
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock x:Name="TxtHudBgOpacityVal" DockPanel.Dock="Right" Text="85%" FontSize="12.5" FontWeight="Bold" Foreground="#38BDF8"/>
+                                    <TextBlock Text="全局卡片背景透明度（拉到 0% 即纯透明无底板）" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="SliderHudBgOpacity" Minimum="0" Maximum="95" Value="85" TickFrequency="5" IsSnapToTickEnabled="True"
+                                        ValueChanged="HudBgOpacity_Changed" Margin="0,0,0,8"/>
+                                <WrapPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <Button Content="✨ 纯透明背景 (0%)" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" FontSize="11.5" Margin="0,0,8,0" Click="SetHudBgTransparent_Click"/>
+                                    <Button Content="🌑 深色玻璃 (85%)" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" FontSize="11.5" Click="SetHudBgGlass_Click"/>
+                                </WrapPanel>
+
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock x:Name="TxtHudGlobalScaleVal" DockPanel.Dock="Right" Text="100%" FontSize="12.5" FontWeight="Bold" Foreground="#34D399"/>
+                                    <TextBlock Text="HUD 模块全局缩放（适配 2K / 4K / 带鱼屏）" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="SliderHudGlobalScale" Minimum="75" Maximum="135" Value="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                        ValueChanged="HudGlobalScale_Changed"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- RIGHT COLUMN: Module Toggles & Per-Widget Opacity -->
+                        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="🧩 独立 HUD 模块开关（均支持长按单独拖动）" FontSize="14" FontWeight="Bold" Foreground="White" Margin="0,0,0,10"/>
+                                <StackPanel Margin="0,0,0,6">
+                                    <CheckBox x:Name="ChkWidgetPitPredict" Tag="PitPredict" Content="⛽ 进出站落点预测 &amp; 维修区限速辅助（联动赛前策略）" Margin="0,4" Checked="HudWidgetToggle_Changed" Unchecked="HudWidgetToggle_Changed"/>
+                                    <CheckBox x:Name="ChkWidgetWeather" Tag="Weather" Content="🌧️ 实时天气 / 赛道湿度 / 胶面抓地力演进" Margin="0,4" Checked="HudWidgetToggle_Changed" Unchecked="HudWidgetToggle_Changed"/>
+                                </StackPanel>
+
+                                <Border Height="1" Background="#252E42" Margin="0,10,0,10"/>
+                                <TextBlock Text="🎨 单面板独立背景透明度调节（留空跟随全局，并随预设保存）" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,6"/>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="ComboWidgetOpacityTarget" Grid.Column="0" SelectionChanged="WidgetOpacityTarget_SelectionChanged" Margin="0,0,8,0">
+                                        <ComboBoxItem Content="进出站落点预测" Tag="PitPredict" IsSelected="True"/>
+                                        <ComboBoxItem Content="天气 / 湿度 / 抓地力" Tag="Weather"/>
+                                    </ComboBox>
+                                    <Button Grid.Column="1" Content="↩ 跟随全局" Style="{StaticResource SecondaryButtonStyle}" Padding="9,4" FontSize="11.5" Click="ResetWidgetOpacity_Click"/>
+                                </Grid>
+                                <DockPanel Margin="0,0,0,3">
+                                    <TextBlock x:Name="TxtWidgetOpacityVal" DockPanel.Dock="Right" Text="跟随全局" FontSize="11.5" FontWeight="Bold" Foreground="#38BDF8"/>
+                                    <TextBlock Text="当前选中面板背景透明度" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="SliderWidgetOpacity" Minimum="0" Maximum="95" Value="85" ValueChanged="WidgetOpacity_Changed"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
 
             <!-- ==================== PAGE 5: PRE-RACE STRATEGY & DIAGNOSIS (#1, #3, #7) ==================== -->
             <Grid x:Name="PageStrategy" Visibility="Collapsed">

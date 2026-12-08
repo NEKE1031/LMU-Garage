@@ -193,6 +193,7 @@ public partial class MainWindow
         FuelResPitDetailText.Text = res.PitWindowHint;
         GridStintPlans.ItemsSource = res.Stints;
         FuelResCompareHintText.Text = res.StrategyCompareHint;
+        UpdateHudStrategyLinkSummary();
     }
 
     private void TogglePitStrategyBar_Click(object sender, RoutedEventArgs e)

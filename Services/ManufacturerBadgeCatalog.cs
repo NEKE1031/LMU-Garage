@@ -86,16 +86,17 @@ public static class ManufacturerBadgeCatalog
             return "DEFAULT";
 
         string lower = carName.ToLowerInvariant();
+        // 1. Direct manufacturer & model keywords (highest priority, covers REST carType/vehicleFilename too)
         if (lower.Contains("mercedes") || lower.Contains("amg")) return "MERCEDES";
         if (lower.Contains("ferrari") || lower.Contains("499p") || lower.Contains("296") || lower.Contains("488")) return "FERRARI";
         if (lower.Contains("mclaren") || lower.Contains("720s")) return "MCLAREN";
-        if (lower.Contains("porsche") || lower.Contains("963") || lower.Contains("911") || lower.Contains("gt3 r")) return "PORSCHE";
+        if (lower.Contains("porsche") || lower.Contains("963") || lower.Contains("911") || lower.Contains("gt3 r") || lower.Contains("rsr")) return "PORSCHE";
         if (lower.Contains("bmw") || lower.Contains("m4") || lower.Contains("m hybrid")) return "BMW";
-        if (lower.Contains("aston") || lower.Contains("vantage") || lower.Contains("valkyrie")) return "ASTON";
+        if (lower.Contains("aston") || lower.Contains("vantage") || lower.Contains("valkyrie") || lower.Contains("amr")) return "ASTON";
         if (lower.Contains("corvette") || lower.Contains("z06") || lower.Contains("c8.r")) return "CORVETTE";
         if (lower.Contains("ford") || lower.Contains("mustang")) return "FORD";
         if (lower.Contains("lamborghini") || lower.Contains("huracan") || lower.Contains("sc63")) return "LAMBORGHINI";
-        if (lower.Contains("lexus") || lower.Contains("rc f")) return "LEXUS";
+        if (lower.Contains("lexus") || lower.Contains("rc f") || lower.Contains("rcf")) return "LEXUS";
         if (lower.Contains("toyota") || lower.Contains("gr010")) return "TOYOTA";
         if (lower.Contains("cadillac") || lower.Contains("v-series")) return "CADILLAC";
         if (lower.Contains("peugeot") || lower.Contains("9x8")) return "PEUGEOT";
@@ -105,6 +106,22 @@ public static class ManufacturerBadgeCatalog
         if (lower.Contains("vanwall")) return "VANWALL";
         if (lower.Contains("oreca") || lower.Contains("07")) return "ORECA";
         if (lower.Contains("ligier")) return "LIGIER";
+
+        // 2. WEC / LMU team-name fallback (shared memory mVehicleName often contains team name instead of make)
+        if (lower.Contains("united autosports") || lower.Contains("inception")) return "MCLAREN";
+        if (lower.Contains("manthey") || lower.Contains("purerxcing") || lower.Contains("proton") || lower.Contains("penske") || lower.Contains("jota") || lower.Contains("project 1") || lower.Contains("dempsey") || lower.Contains("gr racing")) return "PORSCHE";
+        if (lower.Contains("af corse") || lower.Contains("vista") || lower.Contains("kessel") || lower.Contains("richard mille") || lower.Contains("spirit of race")) return "FERRARI";
+        if (lower.Contains("wrt")) return "BMW";
+        if (lower.Contains("tf sport")) return "CORVETTE";
+        if (lower.Contains("heart of racing") || lower.Contains("d'station") || lower.Contains("dstation") || lower.Contains("racing spirit") || lower.Contains("ort by tf") || lower.Contains("northwest")) return "ASTON";
+        if (lower.Contains("akkodis") || lower.Contains("asp team")) return "LEXUS";
+        if (lower.Contains("iron lynx")) return "MERCEDES";
+        if (lower.Contains("iron dames")) return "PORSCHE";
+        if (lower.Contains("prema") || lower.Contains("inter europol") || lower.Contains("vector sport") || lower.Contains("cool racing") || lower.Contains("ao by tf") || lower.Contains("algarve") || lower.Contains("duqueine") || lower.Contains("idac") || lower.Contains("idec") || lower.Contains("panis") || lower.Contains("dkr") || lower.Contains("nielsen")) return "ORECA";
+        if (lower.Contains("action express") || lower.Contains("whelen") || lower.Contains("ganassi")) return "CADILLAC";
+        if (lower.Contains("gazoo")) return "TOYOTA";
+        if (lower.Contains("totalenergies")) return "PEUGEOT";
+        if (lower.Contains("signatech")) return "ALPINE";
         return "DEFAULT";
     }
 

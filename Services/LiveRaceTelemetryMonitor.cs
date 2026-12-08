@@ -36,7 +36,7 @@ public sealed class LiveRaceTelemetryMonitor
             foreach (var item in doc.RootElement.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object) continue;
-                if (TryGetBool(item, "player") || TryGetBool(item, "isPlayer"))
+                if (JsonElementHelpers.TryGetBool(item, "player") || JsonElementHelpers.TryGetBool(item, "isPlayer"))
                 {
                     playerElem = item;
                     break;
@@ -47,14 +47,14 @@ public sealed class LiveRaceTelemetryMonitor
                 return new LiveRaceTelemetrySnapshot(true, false, 0, null, false, string.Empty);
 
             var p = playerElem.Value;
-            int lapsCompleted = TryGetInt(p, "lapsCompleted") ?? 0;
+            int lapsCompleted = JsonElementHelpers.TryGetInt(p, "lapsCompleted") ?? 0;
             int currentLap = Math.Max(1, lapsCompleted + 1);
-            double? fuelFrac = TryGetDouble(p, "fuelFraction") ?? TryGetDouble(p, "fuel");
+            double? fuelFrac = JsonElementHelpers.TryGetDouble(p, "fuelFraction") ?? JsonElementHelpers.TryGetDouble(p, "fuel");
             double? fuelPct = fuelFrac.HasValue
                 ? (fuelFrac.Value <= 1.05 ? fuelFrac.Value * 100.0 : fuelFrac.Value)
                 : null;
-            bool inPit = TryGetBool(p, "pitting") || TryGetBool(p, "inPitLane") || TryGetBool(p, "pitState");
-            string carName = TryGetString(p, "carClass") ?? TryGetString(p, "vehicleName") ?? string.Empty;
+            bool inPit = JsonElementHelpers.TryGetBool(p, "pitting") || JsonElementHelpers.TryGetBool(p, "inPitLane") || JsonElementHelpers.TryGetBool(p, "pitState");
+            string carName = JsonElementHelpers.TryGetString(p, "carClass") ?? JsonElementHelpers.TryGetString(p, "vehicleName") ?? string.Empty;
 
             return new LiveRaceTelemetrySnapshot(true, true, currentLap, fuelPct, inPit, carName);
         }
@@ -76,39 +76,5 @@ public sealed class LiveRaceTelemetryMonitor
         {
             return null;
         }
-    }
-
-    private static bool TryGetBool(JsonElement obj, string prop)
-    {
-        if (!obj.TryGetProperty(prop, out var el)) return false;
-        return el.ValueKind switch
-        {
-            JsonValueKind.True => true,
-            JsonValueKind.Number => el.TryGetInt32(out int v) && v != 0,
-            JsonValueKind.String => string.Equals(el.GetString(), "true", StringComparison.OrdinalIgnoreCase) || el.GetString() == "1",
-            _ => false
-        };
-    }
-
-    private static int? TryGetInt(JsonElement obj, string prop)
-    {
-        if (!obj.TryGetProperty(prop, out var el)) return null;
-        if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out int v)) return v;
-        if (el.ValueKind == JsonValueKind.String && int.TryParse(el.GetString(), out int sv)) return sv;
-        return null;
-    }
-
-    private static double? TryGetDouble(JsonElement obj, string prop)
-    {
-        if (!obj.TryGetProperty(prop, out var el)) return null;
-        if (el.ValueKind == JsonValueKind.Number && el.TryGetDouble(out double v)) return v;
-        if (el.ValueKind == JsonValueKind.String && double.TryParse(el.GetString(), out double sv)) return sv;
-        return null;
-    }
-
-    private static string? TryGetString(JsonElement obj, string prop)
-    {
-        if (!obj.TryGetProperty(prop, out var el)) return null;
-        return el.ValueKind == JsonValueKind.String ? el.GetString() : null;
     }
 }

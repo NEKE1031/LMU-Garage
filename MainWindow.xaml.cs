@@ -87,7 +87,9 @@ public partial class MainWindow : Window
         {
             var hwnd = new WindowInteropHelper(this).Handle;
             if (hwnd != IntPtr.Zero)
+            {
                 UnregisterHotKey(hwnd, HotkeyIdToggleOverlay);
+            }
             _hwndSource?.RemoveHook(WndProc);
         }
         catch
@@ -99,6 +101,7 @@ public partial class MainWindow : Window
         _overlay = null;
         _pitBar?.ShutdownBar();
         _pitBar = null;
+        ShutdownHudAndVoiceCenter();
         DisposeResultsWatcher();
 
         // Remember window size & maximized state for next launch
@@ -146,11 +149,15 @@ public partial class MainWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WmHotkey && wParam.ToInt32() == HotkeyIdToggleOverlay)
+        if (msg == WmHotkey)
         {
-            if (!_isRecordingHotkey)
-                ToggleGarageOverlay();
-            handled = true;
+            int id = wParam.ToInt32();
+            if (id == HotkeyIdToggleOverlay)
+            {
+                if (!_isRecordingHotkey)
+                    ToggleGarageOverlay();
+                handled = true;
+            }
         }
         return IntPtr.Zero;
     }
@@ -388,6 +395,7 @@ public partial class MainWindow : Window
 
         // Register user's saved (or default Alt+G) global overlay hotkey and sync all UI labels
         ApplyOverlayHotkey(_config.OverlayHotkeyModifiers, _config.OverlayHotkeyKey, showErrorOnConflict: false, persistConfig: false);
+        InitializeHudAndVoiceCenter();
 
         if (!LmuPathDetector.IsValidLmuRoot(_config.LmuGamePath))
         {
@@ -402,6 +410,14 @@ public partial class MainWindow : Window
         _isInitializing = false;
 
         var args = Environment.GetCommandLineArgs();
+        int hudPrevIdx = Array.FindIndex(args, a => a.Equals("--render-hud-preview", StringComparison.OrdinalIgnoreCase));
+        if (hudPrevIdx >= 0 && hudPrevIdx + 1 < args.Length)
+        {
+            LMUGarage.Hud.HudOverlayWindow.RenderPreviewImage(args[hudPrevIdx + 1]);
+            Application.Current.Shutdown();
+            return;
+        }
+
         int brandIdx = Array.FindIndex(args, a => a.Equals("--render-brands", StringComparison.OrdinalIgnoreCase));
         if (brandIdx >= 0 && brandIdx + 1 < args.Length)
         {
@@ -508,6 +524,10 @@ public partial class MainWindow : Window
             // 10. Pace Strength & AI Difficulty Recommendation (v1.3.0)
             NavPaceAndAi.IsChecked = true;
             await SnapMainAsync("10-pace-ai.png");
+
+            // 11. Live HUD, Voice Engineer & Peripheral Control Center (v1.4.0)
+            NavHudCenter.IsChecked = true;
+            await SnapMainAsync("11-hud-center.png");
 
             // 5. High-Res Share Card (Privacy Mode ON!)
             if (_allPbs.Count > 0)
@@ -726,6 +746,7 @@ public partial class MainWindow : Window
         PageSetup.Visibility = NavSetup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageResults.Visibility = NavResults.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PagePaceAndAi.Visibility = NavPaceAndAi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageHudCenter.Visibility = NavHudCenter.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageStrategy.Visibility = NavStrategy.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBackup.Visibility = NavBackup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;

@@ -400,6 +400,45 @@ public static class TrackOutlineLibrary
         return canvas;
     }
 
+    public static (double X, double Y)[] GetTrackPoints(string trackName)
+        => MatchTrackPoints(trackName) ?? CircuitPolygons["monza"];
+
+    public static (double X, double Y, double AngleRad) SampleProgress((double X, double Y)[] pts, double progress01)
+    {
+        if (pts.Length < 2) return (0.5, 0.5, 0);
+        double p = progress01 - Math.Floor(progress01);
+        double totalLen = 0;
+        var segLens = new double[pts.Length];
+        for (int i = 0; i < pts.Length; i++)
+        {
+            var a = pts[i];
+            var b = pts[(i + 1) % pts.Length];
+            double dx = b.X - a.X;
+            double dy = b.Y - a.Y;
+            double len = Math.Sqrt(dx * dx + dy * dy);
+            segLens[i] = len;
+            totalLen += len;
+        }
+
+        double target = p * totalLen;
+        double acc = 0;
+        for (int i = 0; i < pts.Length; i++)
+        {
+            if (acc + segLens[i] >= target || i == pts.Length - 1)
+            {
+                var a = pts[i];
+                var b = pts[(i + 1) % pts.Length];
+                double t = segLens[i] > 1e-6 ? Math.Clamp((target - acc) / segLens[i], 0, 1) : 0;
+                double x = a.X + (b.X - a.X) * t;
+                double y = a.Y + (b.Y - a.Y) * t;
+                double ang = Math.Atan2(b.Y - a.Y, b.X - a.X);
+                return (x, y, ang);
+            }
+            acc += segLens[i];
+        }
+        return (pts[0].X, pts[0].Y, 0);
+    }
+
     private static (double X, double Y)[]? MatchTrackPoints(string trackName)
     {
         if (string.IsNullOrWhiteSpace(trackName))

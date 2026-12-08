@@ -52,28 +52,6 @@ public static class LmuPathDetector
             candidates.Add($@"{drive}:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate");
         }
 
-        // 3. Check ApexLink setup.json if present (read-only convenience)
-        foreach (var apexPath in new[] { @"E:\ApexLink\data\desktop\setup.json", @"C:\ApexLink\data\desktop\setup.json", @"D:\ApexLink\data\desktop\setup.json" })
-        {
-            if (File.Exists(apexPath))
-            {
-                try
-                {
-                    using var doc = JsonDocument.Parse(File.ReadAllText(apexPath));
-                    if (doc.RootElement.TryGetProperty("game_root", out var prop) && prop.ValueKind == JsonValueKind.String)
-                    {
-                        var root = prop.GetString();
-                        if (!string.IsNullOrWhiteSpace(root))
-                            candidates.Insert(0, root);
-                    }
-                }
-                catch
-                {
-                    // Ignore
-                }
-            }
-        }
-
         foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (IsValidLmuRoot(candidate))
